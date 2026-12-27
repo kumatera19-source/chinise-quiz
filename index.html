@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国語レッスン（一問一答・ピンイン自動入力＆並び替え対応版）</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card-bg: #ffffff;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --text-main: #0f172a;
+    --text-sub: #3b6ea5;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .category-select {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    font-size: 14px;
+    color: var(--text-main);
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .mode-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .toggle-btn {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    font-size: 13px;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn:hover {
+    background: #f8fafc;
+  }
+  .toggle-btn.active {
+    background: #dbeafe;
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .counter {
+    text-align: center;
+    font-size: 15px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 44px 28px 34px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    text-align: center;
+    min-height: 270px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.1s;
+    position: relative;
+  }
+  .card:active {
+    transform: scale(0.995);
+  }
+  .badge {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .card-actions {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .move-mini-btn,
+  .edit-icon-btn {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .edit-icon-btn {
+    padding: 5px 11px;
+  }
+  .move-mini-btn:hover,
+  .edit-icon-btn:hover {
+    background: #e2e8f0;
+    color: var(--text-main);
+  }
+  .jp-text {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.4;
+    margin-top: 14px;
+  }
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+  .answer-area {
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+  }
+  .answer-area.hidden .zh-text,
+  .answer-area.hidden .py-text {
+    visibility: hidden;
+  }
+  .reveal-hint {
+    display: none;
+    font-size: 14px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 1px dashed #cbd5e1;
+  }
+  .answer-area.hidden .reveal-hint {
+    display: inline-block;
+    position: absolute;
+  }
+  .zh-text {
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+  }
+  .py-text {
+    font-size: 20px;
+    color: var(--text-sub);
+    margin-top: 6px;
+    font-weight: 500;
+  }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .btn {
+    padding: 16px 20px;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, transform 0.1s;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-secondary {
+    background: var(--card-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    background: #f8fafc;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+  .sub-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .small-btn {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .small-btn:hover {
+    color: var(--text-main);
+    background: #f8fafc;
+  }
+  .jump-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .jump-input {
+    width: 68px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    text-align: center;
+    font-size: 13px;
+  }
+  .speed-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 16px 22px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .speed-label {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .speed-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .lang-tag {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--primary);
+    cursor: pointer;
+    height: 6px;
+  }
+  .speed-val {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    min-width: 32px;
+    text-align: right;
+  }
+  .shortcut-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  /* Modal Styles */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--card-bg);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 460px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h3 {
+    font-size: 18px;
+    color: var(--text-main);
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .form-group input, .form-group select {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 15px;
+    color: var(--text-main);
+  }
+  .order-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .order-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .order-num-input {
+    width: 72px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    text-align: center;
+    font-size: 14px;
+    background: #ffffff;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 200;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="top-bar">
+    <select id="categorySelect" class="category-select"><option value="ALL">すべて（全1302題）</option><option value="基本の挨拶・日常表現">基本の挨拶・日常表現（100題）</option><option value="自己紹介・家族・人">自己紹介・家族・人（100題）</option><option value="数字・時間・曜日・日付">数字・時間・曜日・日付（100題）</option><option value="買い物・お金・レストラン">買い物・お金・レストラン（100題）</option><option value="交通・道案内・旅行">交通・道案内・旅行（100題）</option><option value="感情・体調・病院">感情・体調・病院（100題）</option><option value="天気・季節・自然">天気・季節・自然（100題）</option><option value="趣味・文化・日常動作">趣味・文化・日常動作（100題）</option><option value="仕事・学校・学習">仕事・学校・学習（100題）</option><option value="形容詞・副詞・接続詞・会話表現">形容詞・副詞・接続詞・会話表現（100題）</option><option value="家・暮らし・生活用品">家・暮らし・生活用品（100題）</option><option value="実践会話・おしゃべりフレーズ">実践会話・おしゃべりフレーズ（100題）</option><option value="一問一答">一問一答（102題）</option></select>
+    <div class="mode-controls">
+      <button id="quizModeBtn" class="toggle-btn active" title="最初は日本語だけ表示し、次で答えと発音を出す">クイズ形式</button>
+      <button id="shuffleBtn" class="toggle-btn" title="出題順をシャッフル">シャッフル</button>
+      <button id="addBtn" class="toggle-btn" title="新しい問題を追加">＋追加</button>
+    </div>
+  </div>
+
+  <div class="counter" id="counter">102 / 102（全体 #1302）</div>
+
+  <div class="card" id="flashcard" title="クリックで答え表示／音声再生">
+    <span class="badge" id="categoryBadge">一問一答</span>
+    <div class="card-actions">
+      <button class="move-mini-btn" id="cardMoveUpBtn" title="全体順で1つ上へ移動">↑</button>
+      <button class="move-mini-btn" id="cardMoveDownBtn" title="全体順で1つ下へ移動">↓</button>
+      <button class="edit-icon-btn" id="editBtn" title="この問題を編集・並び替え・削除">✎ 編集</button>
+    </div>
+    <div class="jp-text" id="jpText">200：スキーをしたことはありますか？</div>
+    <div class="divider"></div>
+    <div class="answer-area hidden" id="answerArea">
+      <span class="reveal-hint" id="revealHint">「答えを見る」または画面クリックで表示＆発音</span>
+      <div class="zh-text" id="zhText">你滑过雪吗？</div>
+      <div class="py-text" id="pyText">Nǐ huáguò xuě ma?</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" id="speakBtn" disabled="">もう一度聞く</button>
+    <button class="btn btn-primary" id="mainActionBtn">答えを見る</button>
+  </div>
+
+  <div class="sub-nav">
+    <button class="small-btn" id="prevBtn">← 前の問題</button>
+    <div class="jump-box">
+      <span>番号へ移動:</span>
+      <input type="number" id="jumpInput" class="jump-input" min="1" max="102" value="1">
+      <button class="small-btn" id="jumpBtn">移動</button>
+    </div>
+    <button class="small-btn" id="exportBtn" title="現在の並び順と編集内容を反映したHTMLファイルを保存">保存(HTML)</button>
+  </div>
+
+  <div class="speed-card">
+    <div class="speed-label">読み上げ速度（遅い ← → 速い）</div>
+    <div class="speed-control">
+      <span class="lang-tag">中国語</span>
+      <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.1" value="0.9">
+      <span class="speed-val" id="speedVal">0.9</span>
+    </div>
+  </div>
+
+  <div class="shortcut-hint">
+    ショートカット: [Enter / →] 答えを見る → 次の問題 ｜ [Space] 発音を聞く ｜ [←] 前の問題
+  </div>
+</div>
+
+<!-- Edit / Add Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3 id="modalTitle">新しい問題を追加</h3>
+
+    <div class="order-box" id="orderBox" style="display: none;">
+      <span style="font-size:13px; font-weight:600; color:var(--text-muted);" id="orderTotalLabel">全体順（全1266件中）:</span>
+      <div class="order-controls">
+        <button type="button" class="small-btn" id="modalMoveUpBtn" title="1つ上へ">↑ 上へ</button>
+        <button type="button" class="small-btn" id="modalMoveDownBtn" title="1つ下へ">↓ 下へ</button>
+        <input type="number" id="editOrderNum" class="order-num-input" min="1" value="1" title="表示順番号を指定" max="1266">
+        <button type="button" class="small-btn" id="applyOrderNumBtn" title="指定番号へ移動">順変更</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="editCategory">ジャンル</label>
+      <input type="text" id="editCategory" list="categoryList" placeholder="例：基本の挨拶・日常表現">
+      <datalist id="categoryList"><option value="基本の挨拶・日常表現"></option><option value="自己紹介・家族・人"></option><option value="数字・時間・曜日・日付"></option><option value="買い物・お金・レストラン"></option><option value="交通・道案内・旅行"></option><option value="感情・体調・病院"></option><option value="天気・季節・自然"></option><option value="趣味・文化・日常動作"></option><option value="仕事・学校・学習"></option><option value="形容詞・副詞・接続詞・会話表現"></option><option value="家・暮らし・生活用品"></option><option value="実践会話・おしゃべりフレーズ"></option><option value="一問一答"></option></datalist>
+    </div>
+    <div class="form-group">
+      <label for="editJp">日本語（問題）</label>
+      <input type="text" id="editJp" placeholder="例：微力だけど、無力じゃない">
+    </div>
+    <div class="form-group">
+      <label for="editZh">中国語（答え）</label>
+      <input type="text" id="editZh" placeholder="例：微力，但不无力">
+    </div>
+    <div class="form-group">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label for="editPy">ピンイン（中国語入力で自動変換）</label>
+        <button type="button" id="reconvertPyBtn" class="small-btn" style="padding:3px 9px; font-size:11px;" title="中国語欄からピンインを再生成">↻ 再変換</button>
+      </div>
+      <input type="text" id="editPy" placeholder="中国語を入力すると自動で入ります（手動修正も可）">
+    </div>
+    <div class="modal-actions">
+      <button class="small-btn" id="deleteItemBtn" style="margin-right: auto; color: rgb(220, 38, 38); border-color: rgb(254, 202, 202); display: none;">削除</button>
+      <button class="small-btn" id="cancelEditBtn">キャンセル</button>
+      <button class="btn btn-primary" id="saveEditBtn" style="padding:8px 18px; font-size:14px;">保存する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">新しい問題を追加しました</div>
+
+<script id="data-script">
+const DEFAULT_DATA = [{"category":"基本の挨拶・日常表現","jp":"おはようございます","zh":"早上好","py":"zǎo shang hǎo"},{"category":"基本の挨拶・日常表現","jp":"こんにちは","zh":"你好","py":"nǐ hǎo"},{"category":"基本の挨拶・日常表現","jp":"こんばんは","zh":"晚上好","py":"wǎn shang hǎo"},{"category":"基本の挨拶・日常表現","jp":"おやすみなさい","zh":"晚安","py":"wǎn ān"},{"category":"基本の挨拶・日常表現","jp":"さようなら","zh":"再见","py":"zài jiàn"},{"category":"基本の挨拶・日常表現","jp":"また明日","zh":"明天见","py":"míng tiān jiàn"},{"category":"基本の挨拶・日常表現","jp":"また後で","zh":"一会儿见","py":"yí huìr jiàn"},{"category":"基本の挨拶・日常表現","jp":"お久しぶりです","zh":"好久不见","py":"hǎo jiǔ bú jiàn"},{"category":"基本の挨拶・日常表現","jp":"ありがとう","zh":"谢谢","py":"xiè xie"},{"category":"基本の挨拶・日常表現","jp":"どういたしまして","zh":"不客气","py":"bú kè qi"},{"category":"基本の挨拶・日常表現","jp":"本当にありがとうございます","zh":"非常感谢","py":"fēi cháng gǎn xiè"},{"category":"基本の挨拶・日常表現","jp":"すみません／ごめんなさい","zh":"对不起","py":"duì bu qǐ"},{"category":"基本の挨拶・日常表現","jp":"大丈夫です／気にしないで","zh":"没关系","py":"méi guān xi"},{"category":"基本の挨拶・日常表現","jp":"ちょっとすみません（呼びかけ）","zh":"不好意思","py":"bù hǎo yì si"},{"category":"基本の挨拶・日常表現","jp":"お願いします","zh":"拜托了","py":"bài tuō le"},{"category":"基本の挨拶・日常表現","jp":"どうぞ","zh":"请","py":"qǐng"},{"category":"基本の挨拶・日常表現","jp":"お入りください","zh":"请进","py":"qǐng jìn"},{"category":"基本の挨拶・日常表現","jp":"お座りください","zh":"请坐","py":"qǐng zuò"},{"category":"基本の挨拶・日常表現","jp":"お茶をどうぞ","zh":"请喝茶","py":"qǐng hē chá"},{"category":"基本の挨拶・日常表現","jp":"少々お待ちください","zh":"请稍等","py":"qǐng shāo děng"},{"category":"基本の挨拶・日常表現","jp":"お元気ですか？","zh":"你好吗？","py":"nǐ hǎo ma?"},{"category":"基本の挨拶・日常表現","jp":"私は元気です","zh":"我很好","py":"wǒ hěn hǎo"},{"category":"基本の挨拶・日常表現","jp":"あなたは？","zh":"你呢？","py":"nǐ ne?"},{"category":"基本の挨拶・日常表現","jp":"私も元気です","zh":"我也很好","py":"wǒ yě hěn hǎo"},{"category":"基本の挨拶・日常表現","jp":"最近どうですか？","zh":"最近怎么样？","py":"zuì jìn zěn me yàng?"},{"category":"基本の挨拶・日常表現","jp":"まあまあです","zh":"还可以","py":"hái kě yǐ"},{"category":"基本の挨拶・日常表現","jp":"忙しいですか？","zh":"你忙吗？","py":"nǐ máng ma?"},{"category":"基本の挨拶・日常表現","jp":"とても忙しいです","zh":"我很忙","py":"wǒ hěn máng"},{"category":"基本の挨拶・日常表現","jp":"あまり忙しくないです","zh":"不太忙","py":"bú tài máng"},{"category":"基本の挨拶・日常表現","jp":"お疲れ様でした","zh":"辛苦了","py":"xīn kǔ le"},{"category":"基本の挨拶・日常表現","jp":"お先に失礼します","zh":"我先走了","py":"wǒ xiān zǒu le"},{"category":"基本の挨拶・日常表現","jp":"気をつけて帰ってください","zh":"路上小心","py":"lù shang xiǎo xīn"},{"category":"基本の挨拶・日常表現","jp":"ようこそ","zh":"欢迎","py":"huān yíng"},{"category":"基本の挨拶・日常表現","jp":"いらっしゃいませ","zh":"欢迎光临","py":"huān yíng guāng lín"},{"category":"基本の挨拶・日常表現","jp":"おめでとうございます","zh":"恭喜","py":"gōng xǐ"},{"category":"基本の挨拶・日常表現","jp":"お誕生日おめでとう","zh":"生日快乐","py":"shēng rì kuài lè"},{"category":"基本の挨拶・日常表現","jp":"明けましておめでとう","zh":"新年快乐","py":"xīn nián kuài lè"},{"category":"基本の挨拶・日常表現","jp":"はい／そうです","zh":"是的","py":"shì de"},{"category":"基本の挨拶・日常表現","jp":"いいえ／違います","zh":"不是","py":"bú shì"},{"category":"基本の挨拶・日常表現","jp":"わかりました","zh":"明白了","py":"míng bai le"},{"category":"基本の挨拶・日常表現","jp":"わかりません","zh":"不明白","py":"bù míng bai"},{"category":"基本の挨拶・日常表現","jp":"知っています","zh":"知道","py":"zhī dào"},{"category":"基本の挨拶・日常表現","jp":"知りません","zh":"不知道","py":"bù zhī dào"},{"category":"基本の挨拶・日常表現","jp":"できます","zh":"可以","py":"kě yǐ"},{"category":"基本の挨拶・日常表現","jp":"できません／ダメです","zh":"不可以","py":"bù kě yǐ"},{"category":"基本の挨拶・日常表現","jp":"問題ありません","zh":"没问题","py":"méi wèn tí"},{"category":"基本の挨拶・日常表現","jp":"いいですね／賛成です","zh":"好啊","py":"hǎo a"},{"category":"基本の挨拶・日常表現","jp":"本当ですか？","zh":"真的吗？","py":"zhēn de ma?"},{"category":"基本の挨拶・日常表現","jp":"本当です","zh":"是真的","py":"shì zhēn de"},{"category":"基本の挨拶・日常表現","jp":"すごいですね！","zh":"太棒了！","py":"tài bàng le!"},{"category":"基本の挨拶・日常表現","jp":"おいしいです","zh":"很好吃","py":"hěn hǎo chī"},{"category":"基本の挨拶・日常表現","jp":"楽しいです","zh":"很开心","py":"hěn kāi xīn"},{"category":"基本の挨拶・日常表現","jp":"残念です","zh":"太遗憾了","py":"tài yí hàn le"},{"category":"基本の挨拶・日常表現","jp":"助けてください","zh":"请帮帮我","py":"qǐng bāng bang wǒ"},{"category":"基本の挨拶・日常表現","jp":"手伝いましょうか？","zh":"需要帮忙吗？","py":"xū yào bāng máng ma?"},{"category":"基本の挨拶・日常表現","jp":"もう一度言ってください","zh":"请再说一遍","py":"qǐng zài shuō yí biàn"},{"category":"基本の挨拶・日常表現","jp":"ゆっくり話してください","zh":"请说慢一点","py":"qǐng shuō màn yì diǎn"},{"category":"基本の挨拶・日常表現","jp":"これは何ですか？","zh":"这是什么？","py":"zhè shì shén me?"},{"category":"基本の挨拶・日常表現","jp":"あれは何ですか？","zh":"那是什么？","py":"nà shì shén me?"},{"category":"基本の挨拶・日常表現","jp":"中国語で何と言いますか？","zh":"用中文怎么说？","py":"yòng zhōng wén zěn me shuō?"},{"category":"基本の挨拶・日常表現","jp":"どういう意味ですか？","zh":"是什么意思？","py":"shì shén me yì si?"},{"category":"基本の挨拶・日常表現","jp":"私は中国語を勉強しています","zh":"我在学中文","py":"wǒ zài xué zhōng wén"},{"category":"基本の挨拶・日常表現","jp":"私の中国語はまだ下手です","zh":"我的中文还不好","py":"wǒ de zhōng wén hái bù hǎo"},{"category":"基本の挨拶・日常表現","jp":"あなたの中国語はとても上手です","zh":"你的中文很好","py":"nǐ de zhōng wén hěn hǎo"},{"category":"基本の挨拶・日常表現","jp":"いいえ、まだまだです","zh":"哪里哪里","py":"nǎ li nǎ li"},{"category":"基本の挨拶・日常表現","jp":"一緒にいきましょう","zh":"一起去吧","py":"yì qǐ qù ba"},{"category":"基本の挨拶・日常表現","jp":"今時間がありますか？","zh":"现在有空吗？","py":"xiàn zài yǒu kòng ma?"},{"category":"基本の挨拶・日常表現","jp":"今日は暇です","zh":"今天有空","py":"jīn tiān yǒu kòng"},{"category":"基本の挨拶・日常表現","jp":"乾杯！","zh":"干杯！","py":"gān bēi!"},{"category":"基本の挨拶・日常表現","jp":"いただきます（どうぞ召し上がれ）","zh":"请慢用","py":"qǐng màn yòng"},{"category":"基本の挨拶・日常表現","jp":"ごちそうさまでした","zh":"我吃饱了","py":"wǒ chī bǎo le"},{"category":"基本の挨拶・日常表現","jp":"おやすみ（親しい間柄）","zh":"睡个好觉","py":"shuì gè hǎo jiào"},{"category":"基本の挨拶・日常表現","jp":"頑張って！","zh":"加油！","py":"jiā yóu!"},{"category":"基本の挨拶・日常表現","jp":"心配しないで","zh":"别担心","py":"bié dān xīn"},{"category":"基本の挨拶・日常表現","jp":"急がないで","zh":"别着急","py":"bié zháo jí"},{"category":"基本の挨拶・日常表現","jp":"忘れました","zh":"忘了","py":"wàng le"},{"category":"基本の挨拶・日常表現","jp":"覚えています","zh":"记得","py":"jì de"},{"category":"基本の挨拶・日常表現","jp":"たぶん／おそらく","zh":"可能","py":"kě néng"},{"category":"基本の挨拶・日常表現","jp":"もちろん","zh":"当然","py":"dāng rán"},{"category":"基本の挨拶・日常表現","jp":"絶対に","zh":"一定","py":"yí dìng"},{"category":"基本の挨拶・日常表現","jp":"ちょっと待って","zh":"等一下","py":"děng yí xià"},{"category":"基本の挨拶・日常表現","jp":"すぐ行きます","zh":"马上就去","py":"mǎ shàng jiù qù"},{"category":"基本の挨拶・日常表現","jp":"もうすぐ着きます","zh":"快到了","py":"kuài dào le"},{"category":"基本の挨拶・日常表現","jp":"帰ってきました","zh":"我回来了","py":"wǒ huí lái le"},{"category":"基本の挨拶・日常表現","jp":"おかえりなさい","zh":"欢迎回来","py":"huān yíng huí lái"},{"category":"基本の挨拶・日常表現","jp":"行ってきます","zh":"我出门了","py":"wǒ chū mén le"},{"category":"基本の挨拶・日常表現","jp":"行ってらっしゃい","zh":"慢走","py":"màn zǒu"},{"category":"基本の挨拶・日常表現","jp":"お大事に","zh":"保重身体","py":"bǎo zhòng shēn tǐ"},{"category":"基本の挨拶・日常表現","jp":"幸運を祈ります","zh":"祝你好运","py":"zhù nǐ hǎo yùn"},{"category":"基本の挨拶・日常表現","jp":"よい旅を","zh":"一路平安","py":"yí lù píng ān"},{"category":"基本の挨拶・日常表現","jp":"結構です（いりません）","zh":"不用了","py":"bú yòng le"},{"category":"基本の挨拶・日常表現","jp":"構いません","zh":"无所谓","py":"wú suǒ wèi"},{"category":"基本の挨拶・日常表現","jp":"その通りです","zh":"没错","py":"méi cuò"},{"category":"基本の挨拶・日常表現","jp":"私もそう思います","zh":"我也这么认为","py":"wǒ yě zhè me rèn wéi"},{"category":"基本の挨拶・日常表現","jp":"どうしましたか？","zh":"怎么了？","py":"zěn me le?"},{"category":"基本の挨拶・日常表現","jp":"何でもありません","zh":"没什么","py":"méi shén me"},{"category":"基本の挨拶・日常表現","jp":"お邪魔します","zh":"打扰了","py":"dǎ rǎo le"},{"category":"基本の挨拶・日常表現","jp":"また連絡しましょう","zh":"保持联系","py":"bǎo chí lián xì"},{"category":"基本の挨拶・日常表現","jp":"電話番号を教えてください","zh":"请告诉我你的电话号码","py":"qǐng gào su wǒ nǐ de diàn huà hào mǎ"},{"category":"基本の挨拶・日常表現","jp":"WeChatを交換しましょう","zh":"加个微信吧","py":"jiā gè wēi xìn ba"},{"category":"自己紹介・家族・人","jp":"お名前は何ですか？","zh":"你叫什么名字？","py":"nǐ jiào shén me míng zi?"},{"category":"自己紹介・家族・人","jp":"私の名前は〜です","zh":"我叫……","py":"wǒ jiào……"},{"category":"自己紹介・家族・人","jp":"初めまして、よろしくお願いします","zh":"初次见面，请多关照","py":"chū cì jiàn miàn, qǐng duō guān zhào"},{"category":"自己紹介・家族・人","jp":"お会いできて嬉しいです","zh":"很高兴认识你","py":"hěn gāo xìng rèn shi nǐ"},{"category":"自己紹介・家族・人","jp":"どこの国の人ですか？","zh":"你是哪国人？","py":"nǐ shì nǎ guó rén?"},{"category":"自己紹介・家族・人","jp":"私は日本人です","zh":"我是日本人","py":"wǒ shì rì běn rén"},{"category":"自己紹介・家族・人","jp":"彼は中国人です","zh":"他是中国人","py":"tā shì zhōng guó rén"},{"category":"自己紹介・家族・人","jp":"彼女は韓国人です","zh":"她是韩国人","py":"tā shì hán guó rén"},{"category":"自己紹介・家族・人","jp":"私はアメリカ人です","zh":"我是美国人","py":"wǒ shì měi guó rén"},{"category":"自己紹介・家族・人","jp":"どこに住んでいますか？","zh":"你住在哪里？","py":"nǐ zhù zài nǎ lǐ?"},{"category":"自己紹介・家族・人","jp":"私は熊本に住んでいます","zh":"我住在熊本","py":"wǒ zhù zài xióng běn"},{"category":"自己紹介・家族・人","jp":"東京出身です","zh":"我来自东京","py":"wǒ lái zì dōng jīng"},{"category":"自己紹介・家族・人","jp":"おいくつですか？","zh":"你今年多大？","py":"nǐ jīn nián duō dà?"},{"category":"自己紹介・家族・人","jp":"ご年配の方へ：おいくつですか？","zh":"您今年多大年纪？","py":"nín jīn nián duō dà nián jì?"},{"category":"自己紹介・家族・人","jp":"私は30歳です","zh":"我今年三十岁","py":"wǒ jīn nián sān shí suì"},{"category":"自己紹介・家族・人","jp":"お仕事は何ですか？","zh":"你做什么工作？","py":"nǐ zuò shén me gōng zuò?"},{"category":"自己紹介・家族・人","jp":"私は会社員です","zh":"我是公司职员","py":"wǒ shì gōng sī zhí yuán"},{"category":"自己紹介・家族・人","jp":"私は先生です","zh":"我是老师","py":"wǒ shì lǎo shī"},{"category":"自己紹介・家族・人","jp":"私は学生です","zh":"我是学生","py":"wǒ shì xué sheng"},{"category":"自己紹介・家族・人","jp":"私は医者です","zh":"我是医生","py":"wǒ shì yī shēng"},{"category":"自己紹介・家族・人","jp":"私は退職しました","zh":"我退休了","py":"wǒ tuì xiū le"},{"category":"自己紹介・家族・人","jp":"家族は何人ですか？","zh":"你家有几口人？","py":"nǐ jiā yǒu jǐ kǒu rén?"},{"category":"自己紹介・家族・人","jp":"私の家族は4人です","zh":"我家有四口人","py":"wǒ jiā yǒu sì kǒu rén"},{"category":"自己紹介・家族・人","jp":"お父さん","zh":"爸爸","py":"bà ba"},{"category":"自己紹介・家族・人","jp":"お母さん","zh":"妈妈","py":"mā ma"},{"category":"自己紹介・家族・人","jp":"お兄さん","zh":"哥哥","py":"gē ge"},{"category":"自己紹介・家族・人","jp":"お姉さん","zh":"姐姐","py":"jiě jie"},{"category":"自己紹介・家族・人","jp":"弟","zh":"弟弟","py":"dì di"},{"category":"自己紹介・家族・人","jp":"妹","zh":"妹妹","py":"mèi mei"},{"category":"自己紹介・家族・人","jp":"夫","zh":"丈夫","py":"zhàng fu"},{"category":"自己紹介・家族・人","jp":"妻","zh":"妻子","py":"qī zi"},{"category":"自己紹介・家族・人","jp":"息子","zh":"儿子","py":"ér zi"},{"category":"自己紹介・家族・人","jp":"娘","zh":"女儿","py":"nǚ ér"},{"category":"自己紹介・家族・人","jp":"おじいさん（父方）","zh":"爷爷","py":"yé ye"},{"category":"自己紹介・家族・人","jp":"おばあさん（父方）","zh":"奶奶","py":"nǎi nai"},{"category":"自己紹介・家族・人","jp":"おじいさん（母方）","zh":"外公","py":"wài gōng"},{"category":"自己紹介・家族・人","jp":"おばあさん（母方）","zh":"外婆","py":"wài pó"},{"category":"自己紹介・家族・人","jp":"両親","zh":"父母","py":"fù mǔ"},{"category":"自己紹介・家族・人","jp":"子ども","zh":"孩子","py":"hái zi"},{"category":"自己紹介・家族・人","jp":"孫","zh":"孙子","py":"sūn zi"},{"category":"自己紹介・家族・人","jp":"友達","zh":"朋友","py":"péng you"},{"category":"自己紹介・家族・人","jp":"親友","zh":"好朋友","py":"hǎo péng you"},{"category":"自己紹介・家族・人","jp":"彼氏","zh":"男朋友","py":"nán péng you"},{"category":"自己紹介・家族・人","jp":"彼女","zh":"女朋友","py":"nǚ péng you"},{"category":"自己紹介・家族・人","jp":"同僚","zh":"同事","py":"tóng shì"},{"category":"自己紹介・家族・人","jp":"クラスメート","zh":"同学","py":"tóng xué"},{"category":"自己紹介・家族・人","jp":"隣人","zh":"邻居","py":"lín jū"},{"category":"自己紹介・家族・人","jp":"結婚していますか？","zh":"你结婚了吗？","py":"nǐ jié hūn le ma?"},{"category":"自己紹介・家族・人","jp":"結婚しています","zh":"我结婚了","py":"wǒ jié hūn le"},{"category":"自己紹介・家族・人","jp":"まだ独身です","zh":"我还是单身","py":"wǒ hái shì dān shēn"},{"category":"自己紹介・家族・人","jp":"兄弟はいますか？","zh":"你有兄弟姐妹吗？","py":"nǐ yǒu xiōng dì jiě mèi ma?"},{"category":"自己紹介・家族・人","jp":"一人っ子です","zh":"我是独生子女","py":"wǒ shì dú shēng zǐ nǚ"},{"category":"自己紹介・家族・人","jp":"彼は背が高いです","zh":"他很高","py":"tā hěn gāo"},{"category":"自己紹介・家族・人","jp":"彼女はきれいです","zh":"她很漂亮","py":"tā hěn piào liang"},{"category":"自己紹介・家族・人","jp":"彼はハンサムです","zh":"他很帅","py":"tā hěn shuài"},{"category":"自己紹介・家族・人","jp":"彼女は優しいです","zh":"她很温柔","py":"tā hěn wēn róu"},{"category":"自己紹介・家族・人","jp":"彼は親切です","zh":"他很热情","py":"tā hěn rè qíng"},{"category":"自己紹介・家族・人","jp":"彼は真面目です","zh":"他很认真","py":"tā hěn rèn zhēn"},{"category":"自己紹介・家族・人","jp":"彼は面白いです","zh":"他很有趣","py":"tā hěn yǒu qù"},{"category":"自己紹介・家族・人","jp":"彼女は賢いです","zh":"她很聪明","py":"tā hěn cōng ming"},{"category":"自己紹介・家族・人","jp":"彼は元気いっぱいです","zh":"他很有精神","py":"tā hěn yǒu jīng shén"},{"category":"自己紹介・家族・人","jp":"あの人は誰ですか？","zh":"那个人是谁？","py":"nà ge rén shì shéi?"},{"category":"自己紹介・家族・人","jp":"彼は私の友達です","zh":"他是我的朋友","py":"tā shì wǒ de péng you"},{"category":"自己紹介・家族・人","jp":"私の趣味は読書です","zh":"我的爱好是看书","py":"wǒ de ài hào shì kàn shū"},{"category":"自己紹介・家族・人","jp":"旅行が好きです","zh":"我喜欢旅游","py":"wǒ xǐ huan lǚ yóu"},{"category":"自己紹介・家族・人","jp":"音楽を聴くのが好きです","zh":"我喜欢听音乐","py":"wǒ xǐ huan tīng yīn yuè"},{"category":"自己紹介・家族・人","jp":"犬を飼っています","zh":"我养了一只狗","py":"wǒ yǎng le yì zhī gǒu"},{"category":"自己紹介・家族・人","jp":"猫が大好きです","zh":"我非常喜欢猫","py":"wǒ fēi cháng xǐ huan māo"},{"category":"自己紹介・家族・人","jp":"日本料理が好きです","zh":"我喜欢日本料理","py":"wǒ xǐ huan rì běn liào lǐ"},{"category":"自己紹介・家族・人","jp":"中華料理が大好きです","zh":"我非常喜欢中国菜","py":"wǒ fēi cháng xǐ huan zhōng guó cài"},{"category":"自己紹介・家族・人","jp":"私は眼鏡をかけています","zh":"我戴眼镜","py":"wǒ dài yǎn jìng"},{"category":"自己紹介・家族・人","jp":"彼女は髪が長いです","zh":"她头发很长","py":"tā tóu fa hěn cháng"},{"category":"自己紹介・家族・人","jp":"彼は髪が短いです","zh":"他头发很短","py":"tā tóu fa hěn duǎn"},{"category":"自己紹介・家族・人","jp":"お父さんはお元気ですか？","zh":"你爸爸身体好吗？","py":"nǐ bà ba shēn tǐ hǎo ma?"},{"category":"自己紹介・家族・人","jp":"父はとても元気です","zh":"我爸爸身体很好","py":"wǒ bà ba shēn tǐ hěn hǎo"},{"category":"自己紹介・家族・人","jp":"私と彼は同い年です","zh":"我和他同岁","py":"wǒ hé tā tóng suì"},{"category":"自己紹介・家族・人","jp":"彼の方が私より年上です","zh":"他比我大","py":"tā bǐ wǒ dà"},{"category":"自己紹介・家族・人","jp":"彼女の方が私より年下です","zh":"她比我小","py":"tā bǐ wǒ xiǎo"},{"category":"自己紹介・家族・人","jp":"私たちは仲が良いです","zh":"我们关系很好","py":"wǒ men guān xi hěn hǎo"},{"category":"自己紹介・家族・人","jp":"家族を愛しています","zh":"我爱我的家人","py":"wǒ ài wǒ de jiā rén"},{"category":"自己紹介・家族・人","jp":"赤ちゃん","zh":"婴儿","py":"yīng ér"},{"category":"自己紹介・家族・人","jp":"男の子","zh":"男孩","py":"nán hái"},{"category":"自己紹介・家族・人","jp":"女の子","zh":"女孩","py":"nǚ hái"},{"category":"自己紹介・家族・人","jp":"大人","zh":"大人","py":"dà ren"},{"category":"自己紹介・家族・人","jp":"お年寄り","zh":"老人","py":"lǎo rén"},{"category":"自己紹介・家族・人","jp":"男性","zh":"男人","py":"nán rén"},{"category":"自己紹介・家族・人","jp":"女性","zh":"女人","py":"nǚ rén"},{"category":"自己紹介・家族・人","jp":"みんな／皆さん","zh":"大家","py":"dà jiā"},{"category":"自己紹介・家族・人","jp":"私たち","zh":"我们","py":"wǒ men"},{"category":"自己紹介・家族・人","jp":"あなたたち","zh":"你们","py":"nǐ men"},{"category":"自己紹介・家族・人","jp":"彼ら","zh":"他们","py":"tā men"},{"category":"自己紹介・家族・人","jp":"彼女たち","zh":"她们","py":"tā men"},{"category":"自己紹介・家族・人","jp":"自分","zh":"自己","py":"zì jǐ"},{"category":"自己紹介・家族・人","jp":"他人／別の人","zh":"别人","py":"bié rén"},{"category":"自己紹介・家族・人","jp":"社長","zh":"社长","py":"shè zhǎng"},{"category":"自己紹介・家族・人","jp":"部長","zh":"部长","py":"bù zhǎng"},{"category":"自己紹介・家族・人","jp":"店長","zh":"店长","py":"diàn zhǎng"},{"category":"自己紹介・家族・人","jp":"お客様","zh":"客人","py":"kè rén"},{"category":"自己紹介・家族・人","jp":"ボランティア","zh":"志愿者","py":"zhì yuàn zhě"},{"category":"自己紹介・家族・人","jp":"留学生","zh":"留学生","py":"liú xué shēng"},{"category":"数字・時間・曜日・日付","jp":"ゼロ","zh":"零","py":"líng"},{"category":"数字・時間・曜日・日付","jp":"1","zh":"一","py":"yī"},{"category":"数字・時間・曜日・日付","jp":"2","zh":"二","py":"èr"},{"category":"数字・時間・曜日・日付","jp":"2（個数・量詞の前）","zh":"两","py":"liǎng"},{"category":"数字・時間・曜日・日付","jp":"3","zh":"三","py":"sān"},{"category":"数字・時間・曜日・日付","jp":"4","zh":"四","py":"sì"},{"category":"数字・時間・曜日・日付","jp":"5","zh":"五","py":"wǔ"},{"category":"数字・時間・曜日・日付","jp":"6","zh":"六","py":"liù"},{"category":"数字・時間・曜日・日付","jp":"7","zh":"七","py":"qī"},{"category":"数字・時間・曜日・日付","jp":"8","zh":"八","py":"bā"},{"category":"数字・時間・曜日・日付","jp":"9","zh":"九","py":"jiǔ"},{"category":"数字・時間・曜日・日付","jp":"10","zh":"十","py":"shí"},{"category":"数字・時間・曜日・日付","jp":"11","zh":"十一","py":"shí yī"},{"category":"数字・時間・曜日・日付","jp":"15","zh":"十五","py":"shí wǔ"},{"category":"数字・時間・曜日・日付","jp":"20","zh":"二十","py":"èr shí"},{"category":"数字・時間・曜日・日付","jp":"50","zh":"五十","py":"wǔ shí"},{"category":"数字・時間・曜日・日付","jp":"100","zh":"一百","py":"yì bǎi"},{"category":"数字・時間・曜日・日付","jp":"1,000","zh":"一千","py":"yì qiān"},{"category":"数字・時間・曜日・日付","jp":"10,000（1万）","zh":"一万","py":"yí wàn"},{"category":"数字・時間・曜日・日付","jp":"100,000（10万）","zh":"十万","py":"shí wàn"},{"category":"数字・時間・曜日・日付","jp":"半分","zh":"一半","py":"yí bàn"},{"category":"数字・時間・曜日・日付","jp":"第1","zh":"第一","py":"dì yī"},{"category":"数字・時間・曜日・日付","jp":"今何時ですか？","zh":"现在几点？","py":"xiàn zài jǐ diǎn?"},{"category":"数字・時間・曜日・日付","jp":"今8時です","zh":"现在八点","py":"xiàn zài bā diǎn"},{"category":"数字・時間・曜日・日付","jp":"9時半です","zh":"九点半","py":"jiǔ diǎn bàn"},{"category":"数字・時間・曜日・日付","jp":"10時15分です","zh":"十点一刻","py":"shí diǎn yí kè"},{"category":"数字・時間・曜日・日付","jp":"11時45分です","zh":"十一点三刻","py":"shí yī diǎn sān kè"},{"category":"数字・時間・曜日・日付","jp":"12時5分前です","zh":"差五分十二点","py":"chà wǔ fēn shí èr diǎn"},{"category":"数字・時間・曜日・日付","jp":"朝","zh":"早上","py":"zǎo shang"},{"category":"数字・時間・曜日・日付","jp":"午前","zh":"上午","py":"shàng wǔ"},{"category":"数字・時間・曜日・日付","jp":"昼／正午","zh":"中午","py":"zhōng wǔ"},{"category":"数字・時間・曜日・日付","jp":"午後","zh":"下午","py":"xià wǔ"},{"category":"数字・時間・曜日・日付","jp":"夜／晩","zh":"晚上","py":"wǎn shang"},{"category":"数字・時間・曜日・日付","jp":"深夜","zh":"半夜","py":"bàn yè"},{"category":"数字・時間・曜日・日付","jp":"今日","zh":"今天","py":"jīn tiān"},{"category":"数字・時間・曜日・日付","jp":"昨日","zh":"昨天","py":"zuó tiān"},{"category":"数字・時間・曜日・日付","jp":"おととい","zh":"前天","py":"qián tiān"},{"category":"数字・時間・曜日・日付","jp":"明日","zh":"明天","py":"míng tiān"},{"category":"数字・時間・曜日・日付","jp":"あさって","zh":"后天","py":"hòu tiān"},{"category":"数字・時間・曜日・日付","jp":"毎日","zh":"每天","py":"měi tiān"},{"category":"数字・時間・曜日・日付","jp":"今週","zh":"这个星期","py":"zhè ge xīng qī"},{"category":"数字・時間・曜日・日付","jp":"先週","zh":"上个星期","py":"shàng ge xīng qī"},{"category":"数字・時間・曜日・日付","jp":"来週","zh":"下个星期","py":"xià ge xīng qī"},{"category":"数字・時間・曜日・日付","jp":"毎週","zh":"每个星期","py":"měi ge xīng qī"},{"category":"数字・時間・曜日・日付","jp":"今月","zh":"这个月","py":"zhè ge yuè"},{"category":"数字・時間・曜日・日付","jp":"先月","zh":"上个月","py":"shàng ge yuè"},{"category":"数字・時間・曜日・日付","jp":"来月","zh":"下个月","py":"xià ge yuè"},{"category":"数字・時間・曜日・日付","jp":"今年","zh":"今年","py":"jīn nián"},{"category":"数字・時間・曜日・日付","jp":"去年","zh":"去年","py":"qù nián"},{"category":"数字・時間・曜日・日付","jp":"来年","zh":"明年","py":"míng nián"},{"category":"数字・時間・曜日・日付","jp":"毎年","zh":"每年","py":"měi nián"},{"category":"数字・時間・曜日・日付","jp":"今日は何曜日ですか？","zh":"今天星期几？","py":"jīn tiān xīng qī jǐ?"},{"category":"数字・時間・曜日・日付","jp":"月曜日","zh":"星期一","py":"xīng qī yī"},{"category":"数字・時間・曜日・日付","jp":"火曜日","zh":"星期二","py":"xīng qī èr"},{"category":"数字・時間・曜日・日付","jp":"水曜日","zh":"星期三","py":"xīng qī sān"},{"category":"数字・時間・曜日・日付","jp":"木曜日","zh":"星期四","py":"xīng qī sì"},{"category":"数字・時間・曜日・日付","jp":"金曜日","zh":"星期五","py":"xīng qī wǔ"},{"category":"数字・時間・曜日・日付","jp":"土曜日","zh":"星期六","py":"xīng qī liù"},{"category":"数字・時間・曜日・日付","jp":"日曜日","zh":"星期天","py":"xīng qī tiān"},{"category":"数字・時間・曜日・日付","jp":"週末","zh":"周末","py":"zhōu mò"},{"category":"数字・時間・曜日・日付","jp":"平日","zh":"工作日","py":"gōng zuò rì"},{"category":"数字・時間・曜日・日付","jp":"今日は何月何日ですか？","zh":"今天几月几号？","py":"jīn tiān jǐ yuè jǐ hào?"},{"category":"数字・時間・曜日・日付","jp":"1月","zh":"一月","py":"yī yuè"},{"category":"数字・時間・曜日・日付","jp":"2月","zh":"二月","py":"èr yuè"},{"category":"数字・時間・曜日・日付","jp":"3月","zh":"三月","py":"sān yuè"},{"category":"数字・時間・曜日・日付","jp":"4月","zh":"四月","py":"sì yuè"},{"category":"数字・時間・曜日・日付","jp":"5月","zh":"五月","py":"wǔ yuè"},{"category":"数字・時間・曜日・日付","jp":"6月","zh":"六月","py":"liù yuè"},{"category":"数字・時間・曜日・日付","jp":"7月","zh":"七月","py":"qī yuè"},{"category":"数字・時間・曜日・日付","jp":"8月","zh":"八月","py":"bā yuè"},{"category":"数字・時間・曜日・日付","jp":"9月","zh":"九月","py":"jiǔ yuè"},{"category":"数字・時間・曜日・日付","jp":"10月","zh":"十月","py":"shí yuè"},{"category":"数字・時間・曜日・日付","jp":"11月","zh":"十一月","py":"shí yī yuè"},{"category":"数字・時間・曜日・日付","jp":"12月","zh":"十二月","py":"shí èr yuè"},{"category":"数字・時間・曜日・日付","jp":"1日（日付）","zh":"一号","py":"yī hào"},{"category":"数字・時間・曜日・日付","jp":"10日（日付）","zh":"十号","py":"shí hào"},{"category":"数字・時間・曜日・日付","jp":"20日（日付）","zh":"二十号","py":"èr shí hào"},{"category":"数字・時間・曜日・日付","jp":"31日（日付）","zh":"三十一号","py":"sān shí yī hào"},{"category":"数字・時間・曜日・日付","jp":"1時間","zh":"一个小时","py":"yí ge xiǎo shí"},{"category":"数字・時間・曜日・日付","jp":"30分間","zh":"半个小时","py":"bàn ge xiǎo shí"},{"category":"数字・時間・曜日・日付","jp":"1分間","zh":"一分钟","py":"yì fēn zhōng"},{"category":"数字・時間・曜日・日付","jp":"1秒","zh":"一秒","py":"yì miǎo"},{"category":"数字・時間・曜日・日付","jp":"1週間","zh":"一个星期","py":"yí ge xīng qī"},{"category":"数字・時間・曜日・日付","jp":"1ヶ月","zh":"一个月","py":"yí ge yuè"},{"category":"数字・時間・曜日・日付","jp":"1年間","zh":"一年","py":"yì nián"},{"category":"数字・時間・曜日・日付","jp":"どのくらいかかりますか？","zh":"需要多长时间？","py":"xū yào duō cháng shí jiān?"},{"category":"数字・時間・曜日・日付","jp":"いつですか？","zh":"什么时候？","py":"shén me shí hou?"},{"category":"数字・時間・曜日・日付","jp":"今","zh":"现在","py":"xiàn zài"},{"category":"数字・時間・曜日・日付","jp":"さっき","zh":"刚才","py":"gāng cái"},{"category":"数字・時間・曜日・日付","jp":"後で","zh":"以后","py":"yǐ hòu"},{"category":"数字・時間・曜日・日付","jp":"以前／昔","zh":"以前","py":"yǐ qián"},{"category":"数字・時間・曜日・日付","jp":"いつも","zh":"总是","py":"zǒng shì"},{"category":"数字・時間・曜日・日付","jp":"よく／頻繁に","zh":"经常","py":"jīng cháng"},{"category":"数字・時間・曜日・日付","jp":"時々","zh":"有时候","py":"yǒu shí hou"},{"category":"数字・時間・曜日・日付","jp":"めったに〜ない","zh":"很少","py":"hěn shǎo"},{"category":"数字・時間・曜日・日付","jp":"一度も〜ない","zh":"从来不","py":"cóng lái bù"},{"category":"数字・時間・曜日・日付","jp":"もうすでに","zh":"已经","py":"yǐ jīng"},{"category":"数字・時間・曜日・日付","jp":"まだ","zh":"还","py":"hái"},{"category":"数字・時間・曜日・日付","jp":"ちょうど／まさに","zh":"正好","py":"zhèng hǎo"},{"category":"数字・時間・曜日・日付","jp":"早い","zh":"早","py":"zǎo"},{"category":"買い物・お金・レストラン","jp":"これはいくらですか？","zh":"这个多少钱？","py":"zhè ge duō shao qián?"},{"category":"買い物・お金・レストラン","jp":"高すぎます","zh":"太贵了","py":"tài guì le"},{"category":"買い物・お金・レストラン","jp":"少し安くできますか？","zh":"能便宜一点吗？","py":"néng pián yi yì diǎn ma?"},{"category":"買い物・お金・レストラン","jp":"安いです","zh":"很便宜","py":"hěn pián yi"},{"category":"買い物・お金・レストラン","jp":"これをください","zh":"我要这个","py":"wǒ yào zhè ge"},{"category":"買い物・お金・レストラン","jp":"見ているだけです","zh":"我只是看看","py":"wǒ zhǐ shì kàn kan"},{"category":"買い物・お金・レストラン","jp":"試着してもいいですか？","zh":"可以试穿吗？","py":"kě yǐ shì chuān ma?"},{"category":"買い物・お金・レストラン","jp":"もっと大きいサイズはありますか？","zh":"有大一点的吗？","py":"yǒu dà yì diǎn de ma?"},{"category":"買い物・お金・レストラン","jp":"もっと小さいサイズはありますか？","zh":"有小一点的吗？","py":"yǒu xiǎo yì diǎn de ma?"},{"category":"買い物・お金・レストラン","jp":"他の色はありますか？","zh":"有别的颜色吗？","py":"yǒu bié de yán sè ma?"},{"category":"買い物・お金・レストラン","jp":"赤","zh":"红色","py":"hóng sè"},{"category":"買い物・お金・レストラン","jp":"青","zh":"蓝色","py":"lán sè"},{"category":"買い物・お金・レストラン","jp":"白","zh":"白色","py":"bái sè"},{"category":"買い物・お金・レストラン","jp":"黒","zh":"黑色","py":"hēi sè"},{"category":"買い物・お金・レストラン","jp":"黄色","zh":"黄色","py":"huáng sè"},{"category":"買い物・お金・レストラン","jp":"緑","zh":"绿色","py":"lǜ sè"},{"category":"買い物・お金・レストラン","jp":"クレジットカードは使えますか？","zh":"可以刷卡吗？","py":"kě yǐ shuā kǎ ma?"},{"category":"買い物・お金・レストラン","jp":"現金で払います","zh":"我付现金","py":"wǒ fù xiàn jīn"},{"category":"買い物・お金・レストラン","jp":"スマホ決済は使えますか？","zh":"可以手机支付吗？","py":"kě yǐ shǒu jī zhī fù ma?"},{"category":"買い物・お金・レストラン","jp":"レシートをください","zh":"请给我小票","py":"qǐng gěi wǒ xiǎo piào"},{"category":"買い物・お金・レストラン","jp":"袋はいりますか？","zh":"需要袋子吗？","py":"xū yào dài zi ma?"},{"category":"買い物・お金・レストラン","jp":"袋をください","zh":"请给我一个袋子","py":"qǐng gěi wǒ yí ge dài zi"},{"category":"買い物・お金・レストラン","jp":"お釣りです","zh":"这是找您的钱","py":"zhè shì zhǎo nín de qián"},{"category":"買い物・お金・レストラン","jp":"割引はありますか？","zh":"有折扣吗？","py":"yǒu zhé kòu ma?"},{"category":"買い物・お金・レストラン","jp":"20%オフ","zh":"打八折","py":"dǎ bā zhé"},{"category":"買い物・お金・レストラン","jp":"半額","zh":"半价","py":"bàn jià"},{"category":"買い物・お金・レストラン","jp":"無料","zh":"免费","py":"miǎn fèi"},{"category":"買い物・お金・レストラン","jp":"スーパー","zh":"超市","py":"chāo shì"},{"category":"買い物・お金・レストラン","jp":"コンビニ","zh":"便利店","py":"biàn lì diàn"},{"category":"買い物・お金・レストラン","jp":"デパート","zh":"百货商店","py":"bǎi huò shāng diàn"},{"category":"買い物・お金・レストラン","jp":"薬局","zh":"药店","py":"yào diàn"},{"category":"買い物・お金・レストラン","jp":"本屋","zh":"书店","py":"shū diàn"},{"category":"買い物・お金・レストラン","jp":"銀行","zh":"银行","py":"yín háng"},{"category":"買い物・お金・レストラン","jp":"郵便局","zh":"邮局","py":"yóu jú"},{"category":"買い物・お金・レストラン","jp":"お金をおろす","zh":"取钱","py":"qǔ qián"},{"category":"買い物・お金・レストラン","jp":"両替する","zh":"换钱","py":"huàn qián"},{"category":"買い物・お金・レストラン","jp":"2名です（レストランで）","zh":"两位","py":"liǎng wèi"},{"category":"買い物・お金・レストラン","jp":"予約しています","zh":"我有预订","py":"wǒ yǒu yù dìng"},{"category":"買い物・お金・レストラン","jp":"メニューを見せてください","zh":"请给我看一下菜单","py":"qǐng gěi wǒ kàn yí xià cài dān"},{"category":"買い物・お金・レストラン","jp":"注文してもいいですか？","zh":"可以点菜了吗？","py":"kě yǐ diǎn cài le ma?"},{"category":"買い物・お金・レストラン","jp":"おすすめは何ですか？","zh":"有什么推荐的吗？","py":"yǒu shén me tuī jiàn de ma?"},{"category":"買い物・お金・レストラン","jp":"看板料理は何ですか？","zh":"招牌菜是什么？","py":"zhāo pái cài shì shén me?"},{"category":"買い物・お金・レストラン","jp":"これを一つください","zh":"请给我来一份这个","py":"qǐng gěi wǒ lái yí fèn zhè ge"},{"category":"買い物・お金・レストラン","jp":"辛くしないでください","zh":"请不要放辣","py":"qǐng bú yào fàng là"},{"category":"買い物・お金・レストラン","jp":"少し辛くしてください","zh":"微辣","py":"wēi là"},{"category":"買い物・お金・レストラン","jp":"パクチーは入れないでください","zh":"不要放香菜","py":"bú yào fàng xiāng cài"},{"category":"買い物・お金・レストラン","jp":"お水をください","zh":"请给我一杯水","py":"qǐng gěi wǒ yì bēi shuǐ"},{"category":"買い物・お金・レストラン","jp":"お湯をください","zh":"请给我一杯热水","py":"qǐng gěi wǒ yì bēi rè shuǐ"},{"category":"買い物・お金・レストラン","jp":"氷なしで","zh":"去冰","py":"qù bīng"},{"category":"買い物・お金・レストラン","jp":"箸をください","zh":"请给我一双筷子","py":"qǐng gěi wǒ yì shuāng kuài zi"},{"category":"買い物・お金・レストラン","jp":"スプーンをください","zh":"请给我一个勺子","py":"qǐng gěi wǒ yí ge sháo zi"},{"category":"買い物・お金・レストラン","jp":"ナプキンをください","zh":"请给我餐巾纸","py":"qǐng gěi wǒ cān jīn zhǐ"},{"category":"買い物・お金・レストラン","jp":"お会計をお願いします","zh":"买单","py":"mǎi dān"},{"category":"買い物・お金・レストラン","jp":"別々に払います（割り勘）","zh":"AA制","py":"AA zhì"},{"category":"買い物・お金・レストラン","jp":"持ち帰りできますか？","zh":"可以打包吗？","py":"kě yǐ dǎ bāo ma?"},{"category":"買い物・お金・レストラン","jp":"ここで食べます","zh":"在这里吃","py":"zài zhè lǐ chī"},{"category":"買い物・お金・レストラン","jp":"朝ごはん","zh":"早饭","py":"zǎo fàn"},{"category":"買い物・お金・レストラン","jp":"昼ごはん","zh":"午饭","py":"wǔ fàn"},{"category":"買い物・お金・レストラン","jp":"晩ごはん","zh":"晚饭","py":"wǎn fàn"},{"category":"買い物・お金・レストラン","jp":"お腹が空きました","zh":"我饿了","py":"wǒ è le"},{"category":"買い物・お金・レストラン","jp":"喉が渇きました","zh":"我渴了","py":"wǒ kě le"},{"category":"買い物・お金・レストラン","jp":"お腹がいっぱいです","zh":"我吃饱了","py":"wǒ chī bǎo le"},{"category":"買い物・お金・レストラン","jp":"甘い","zh":"甜","py":"tián"},{"category":"買い物・お金・レストラン","jp":"辛い","zh":"辣","py":"là"},{"category":"買い物・お金・レストラン","jp":"しょっぱい","zh":"咸","py":"xián"},{"category":"買い物・お金・レストラン","jp":"酸っぱい","zh":"酸","py":"suān"},{"category":"買い物・お金・レストラン","jp":"苦い","zh":"苦","py":"kǔ"},{"category":"買い物・お金・レストラン","jp":"熱い","zh":"烫","py":"tàng"},{"category":"買い物・お金・レストラン","jp":"冷たい","zh":"凉","py":"liáng"},{"category":"買い物・お金・レストラン","jp":"新鮮だ","zh":"新鲜","py":"xīn xiān"},{"category":"買い物・お金・レストラン","jp":"ご飯","zh":"米饭","py":"mǐ fàn"},{"category":"買い物・お金・レストラン","jp":"麺","zh":"面条","py":"miàn tiáo"},{"category":"買い物・お金・レストラン","jp":"餃子","zh":"饺子","py":"jiǎo zi"},{"category":"買い物・お金・レストラン","jp":"肉まん","zh":"包子","py":"bāo zi"},{"category":"買い物・お金・レストラン","jp":"チャーハン","zh":"炒饭","py":"chǎo fàn"},{"category":"買い物・お金・レストラン","jp":"麻婆豆腐","zh":"麻婆豆腐","py":"má pó dòu fu"},{"category":"買い物・お金・レストラン","jp":"北京ダック","zh":"北京烤鸭","py":"běi jīng kǎo yā"},{"category":"買い物・お金・レストラン","jp":"火鍋","zh":"火锅","py":"huǒ guō"},{"category":"買い物・お金・レストラン","jp":"小籠包","zh":"小笼包","py":"xiǎo lóng bāo"},{"category":"買い物・お金・レストラン","jp":"鶏肉","zh":"鸡肉","py":"jī ròu"},{"category":"買い物・お金・レストラン","jp":"豚肉","zh":"猪肉","py":"zhū ròu"},{"category":"買い物・お金・レストラン","jp":"牛肉","zh":"牛肉","py":"niú ròu"},{"category":"買い物・お金・レストラン","jp":"魚","zh":"鱼","py":"yú"},{"category":"買い物・お金・レストラン","jp":"エビ","zh":"虾","py":"xiā"},{"category":"買い物・お金・レストラン","jp":"卵","zh":"鸡蛋","py":"jī dàn"},{"category":"買い物・お金・レストラン","jp":"野菜","zh":"蔬菜","py":"shū cài"},{"category":"買い物・お金・レストラン","jp":"果物","zh":"水果","py":"shuǐ guǒ"},{"category":"買い物・お金・レストラン","jp":"りんご","zh":"苹果","py":"píng guǒ"},{"category":"買い物・お金・レストラン","jp":"バナナ","zh":"香蕉","py":"xiāng jiāo"},{"category":"買い物・お金・レストラン","jp":"スイカ","zh":"西瓜","py":"xī guā"},{"category":"買い物・お金・レストラン","jp":"お茶","zh":"茶","py":"chá"},{"category":"買い物・お金・レストラン","jp":"コーヒー","zh":"咖啡","py":"kā fēi"},{"category":"買い物・お金・レストラン","jp":"牛乳","zh":"牛奶","py":"niú nǎi"},{"category":"買い物・お金・レストラン","jp":"ジュース","zh":"果汁","py":"guǒ zhī"},{"category":"買い物・お金・レストラン","jp":"ビール","zh":"啤酒","py":"pí jiǔ"},{"category":"買い物・お金・レストラン","jp":"ワイン","zh":"葡萄酒","py":"pú tao jiǔ"},{"category":"買い物・お金・レストラン","jp":"お酒","zh":"酒","py":"jiǔ"},{"category":"買い物・お金・レストラン","jp":"パン","zh":"面包","py":"miàn bāo"},{"category":"買い物・お金・レストラン","jp":"ケーキ","zh":"蛋糕","py":"dàn gāo"},{"category":"買い物・お金・レストラン","jp":"アイスクリーム","zh":"冰淇淋","py":"bīng qí lín"},{"category":"交通・道案内・旅行","jp":"トイレはどこですか？","zh":"洗手间在哪里？","py":"xǐ shǒu jiān zài nǎ lǐ?"},{"category":"交通・道案内・旅行","jp":"駅はどこですか？","zh":"车站在哪里？","py":"chē zhàn zài nǎ lǐ?"},{"category":"交通・道案内・旅行","jp":"空港へはどう行きますか？","zh":"去机场怎么走？","py":"qù jī chǎng zěn me zǒu?"},{"category":"交通・道案内・旅行","jp":"まっすぐ行ってください","zh":"请一直往前走","py":"qǐng yì zhí wǎng qián zǒu"},{"category":"交通・道案内・旅行","jp":"左に曲がってください","zh":"请往左转","py":"qǐng wǎng zuǒ zhuǎn"},{"category":"交通・道案内・旅行","jp":"右に曲がってください","zh":"请往右转","py":"qǐng wǎng yòu zhuǎn"},{"category":"交通・道案内・旅行","jp":"交差点","zh":"十字路口","py":"shí zì lù kǒu"},{"category":"交通・道案内・旅行","jp":"信号","zh":"红绿灯","py":"hóng lǜ dēng"},{"category":"交通・道案内・旅行","jp":"ここです","zh":"就在这里","py":"jiù zài zhè lǐ"},{"category":"交通・道案内・旅行","jp":"あそこです","zh":"在那里","py":"zài nà lǐ"},{"category":"交通・道案内・旅行","jp":"近いですか？","zh":"近吗？","py":"jìn ma?"},{"category":"交通・道案内・旅行","jp":"遠いですか？","zh":"远吗？","py":"yuǎn ma?"},{"category":"交通・道案内・旅行","jp":"歩いて行けますか？","zh":"走路能到吗？","py":"zǒu lù néng dào ma?"},{"category":"交通・道案内・旅行","jp":"歩いて10分くらいです","zh":"走路大概十分钟","py":"zǒu lù dà gài shí fēn zhōng"},{"category":"交通・道案内・旅行","jp":"道に迷いました","zh":"我迷路了","py":"wǒ mí lù le"},{"category":"交通・道案内・旅行","jp":"地図を見てもいいですか？","zh":"我可以看一下地图吗？","py":"wǒ kě yǐ kàn yí xià dì tú ma?"},{"category":"交通・道案内・旅行","jp":"前","zh":"前面","py":"qián miàn"},{"category":"交通・道案内・旅行","jp":"後ろ","zh":"后面","py":"hòu miàn"},{"category":"交通・道案内・旅行","jp":"左","zh":"左边","py":"zuǒ bian"},{"category":"交通・道案内・旅行","jp":"右","zh":"右边","py":"yòu bian"},{"category":"交通・道案内・旅行","jp":"上","zh":"上面","py":"shàng miàn"},{"category":"交通・道案内・旅行","jp":"下","zh":"下面","py":"xià miàn"},{"category":"交通・道案内・旅行","jp":"中","zh":"里面","py":"lǐ miàn"},{"category":"交通・道案内・旅行","jp":"外","zh":"外面","py":"wài miàn"},{"category":"交通・道案内・旅行","jp":"隣／そば","zh":"旁边","py":"páng biān"},{"category":"交通・道案内・旅行","jp":"向かい側","zh":"对面","py":"duì miàn"},{"category":"交通・道案内・旅行","jp":"間","zh":"中间","py":"zhōng jiān"},{"category":"交通・道案内・旅行","jp":"地下鉄","zh":"地铁","py":"dì tiě"},{"category":"交通・道案内・旅行","jp":"バス","zh":"公共汽车","py":"gōng gòng qì chē"},{"category":"交通・道案内・旅行","jp":"タクシー","zh":"出租车","py":"chū zū chē"},{"category":"交通・道案内・旅行","jp":"新幹線／高速鉄道","zh":"高铁","py":"gāo tiě"},{"category":"交通・道案内・旅行","jp":"電車／列車","zh":"火车","py":"huǒ chē"},{"category":"交通・道案内・旅行","jp":"飛行機","zh":"飞机","py":"fēi jī"},{"category":"交通・道案内・旅行","jp":"自転車","zh":"自行车","py":"zì xíng chē"},{"category":"交通・道案内・旅行","jp":"自動車","zh":"汽车","py":"qì chē"},{"category":"交通・道案内・旅行","jp":"船","zh":"船","py":"chuán"},{"category":"交通・道案内・旅行","jp":"バス停","zh":"公交车站","py":"gōng jiāo chē zhàn"},{"category":"交通・道案内・旅行","jp":"地下鉄の駅","zh":"地铁站","py":"dì tiě zhàn"},{"category":"交通・道案内・旅行","jp":"空港","zh":"机场","py":"jī chǎng"},{"category":"交通・道案内・旅行","jp":"切符／チケット","zh":"票","py":"piào"},{"category":"交通・道案内・旅行","jp":"切符を2枚買いたいです","zh":"我想买两张票","py":"wǒ xiǎng mǎi liǎng zhāng piào"},{"category":"交通・道案内・旅行","jp":"片道切符","zh":"单程票","py":"dān chéng piào"},{"category":"交通・道案内・旅行","jp":"往復切符","zh":"往返票","py":"wǎng fǎn piào"},{"category":"交通・道案内・旅行","jp":"何番線ですか？","zh":"几号线？","py":"jǐ hào xiàn?"},{"category":"交通・道案内・旅行","jp":"乗り換える","zh":"换乘","py":"huàn chéng"},{"category":"交通・道案内・旅行","jp":"乗車する","zh":"上车","py":"shàng chē"},{"category":"交通・道案内・旅行","jp":"下車する","zh":"下车","py":"xià chē"},{"category":"交通・道案内・旅行","jp":"次の駅はどこですか？","zh":"下一站是哪里？","py":"xià yí zhàn shì nǎ lǐ?"},{"category":"交通・道案内・旅行","jp":"ここで降ります","zh":"我在这里下车","py":"wǒ zài zhè lǐ xià chē"},{"category":"交通・道案内・旅行","jp":"この住所まで行ってください","zh":"请去这个地址","py":"qǐng qù zhè ge dì zhǐ"},{"category":"交通・道案内・旅行","jp":"トランクを開けてください","zh":"请打开后备箱","py":"qǐng dǎ kāi hòu bèi xiāng"},{"category":"交通・道案内・旅行","jp":"シートベルトを締める","zh":"系安全带","py":"jì ān quán dài"},{"category":"交通・道案内・旅行","jp":"渋滞している","zh":"堵车","py":"dǔ chē"},{"category":"交通・道案内・旅行","jp":"ホテル","zh":"酒店","py":"jiǔ diàn"},{"category":"交通・道案内・旅行","jp":"チェックイン","zh":"办理入住","py":"bàn lǐ rù zhù"},{"category":"交通・道案内・旅行","jp":"チェックアウト","zh":"退房","py":"tuì fáng"},{"category":"交通・道案内・旅行","jp":"部屋","zh":"房间","py":"fáng jiān"},{"category":"交通・道案内・旅行","jp":"ルームキー","zh":"房卡","py":"fáng kǎ"},{"category":"交通・道案内・旅行","jp":"Wi-Fiのパスワードは何ですか？","zh":"Wi-Fi密码是多少？","py":"Wi-Fi mì mǎ shì duō shao?"},{"category":"交通・道案内・旅行","jp":"朝食は含まれていますか？","zh":"包含早餐吗？","py":"bāo hán zǎo cān ma?"},{"category":"交通・道案内・旅行","jp":"荷物を預かってもらえますか？","zh":"可以寄存行李吗？","py":"kě yǐ jì cún xíng li ma?"},{"category":"交通・道案内・旅行","jp":"スーツケース","zh":"行李箱","py":"xíng li xiāng"},{"category":"交通・道案内・旅行","jp":"パスポート","zh":"护照","py":"hù zhào"},{"category":"交通・道案内・旅行","jp":"ビザ","zh":"签证","py":"qiān zhèng"},{"category":"交通・道案内・旅行","jp":"搭乗券","zh":"登机牌","py":"dēng jī pái"},{"category":"交通・道案内・旅行","jp":"搭乗口","zh":"登机口","py":"dēng jī kǒu"},{"category":"交通・道案内・旅行","jp":"税関","zh":"海关","py":"hǎi guān"},{"category":"交通・道案内・旅行","jp":"出発","zh":"出发","py":"chū fā"},{"category":"交通・道案内・旅行","jp":"到着","zh":"到达","py":"dào dá"},{"category":"交通・道案内・旅行","jp":"遅れる／遅延する","zh":"晚点","py":"wǎn diǎn"},{"category":"交通・道案内・旅行","jp":"キャンセル","zh":"取消","py":"qǔ xiāo"},{"category":"交通・道案内・旅行","jp":"観光地","zh":"景点","py":"jǐng diǎn"},{"category":"交通・道案内・旅行","jp":"写真を撮ってもらえますか？","zh":"可以帮我拍张照吗？","py":"kě yǐ bāng wǒ pāi zhāng zhào ma?"},{"category":"交通・道案内・旅行","jp":"入場券","zh":"门票","py":"mén piào"},{"category":"交通・道案内・旅行","jp":"お土産","zh":"纪念品","py":"jì niàn pǐn"},{"category":"交通・道案内・旅行","jp":"大使館","zh":"大使馆","py":"dà shǐ guǎn"},{"category":"交通・道案内・旅行","jp":"警察署","zh":"警察局","py":"jǐng chá jú"},{"category":"交通・道案内・旅行","jp":"財布をなくしました","zh":"我的钱包丢了","py":"wǒ de qián bāo diū le"},{"category":"交通・道案内・旅行","jp":"携帯をなくしました","zh":"我的手机丢了","py":"wǒ de shǒu jī diū le"},{"category":"交通・道案内・旅行","jp":"どこでタクシーに乗れますか？","zh":"在哪里可以打车？","py":"zài nǎ lǐ kě yǐ dǎ chē?"},{"category":"交通・道案内・旅行","jp":"運転手さん","zh":"师傅","py":"shī fu"},{"category":"交通・道案内・旅行","jp":"トランクが重いです","zh":"行李很重","py":"xíng li hěn zhòng"},{"category":"交通・道案内・旅行","jp":"エレベーター","zh":"电梯","py":"diàn tī"},{"category":"交通・道案内・旅行","jp":"エスカレーター","zh":"扶梯","py":"fú tī"},{"category":"交通・道案内・旅行","jp":"階段","zh":"楼梯","py":"lóu tī"},{"category":"交通・道案内・旅行","jp":"入り口","zh":"入口","py":"rù kǒu"},{"category":"交通・道案内・旅行","jp":"出口","zh":"出口","py":"chū kǒu"},{"category":"交通・道案内・旅行","jp":"非常口","zh":"安全出口","py":"ān quán chū kǒu"},{"category":"交通・道案内・旅行","jp":"1階","zh":"一楼","py":"yī lóu"},{"category":"交通・道案内・旅行","jp":"2階","zh":"二楼","py":"èr lóu"},{"category":"交通・道案内・旅行","jp":"地下1階","zh":"地下一层","py":"dì xià yī céng"},{"category":"交通・道案内・旅行","jp":"窓口","zh":"窗口","py":"chuāng kǒu"},{"category":"交通・道案内・旅行","jp":"案内所","zh":"服务台","py":"fú wù tái"},{"category":"交通・道案内・旅行","jp":"駐車場","zh":"停车场","py":"tíng chē chǎng"},{"category":"交通・道案内・旅行","jp":"ガソリンスタンド","zh":"加油站","py":"jiā yóu zhàn"},{"category":"交通・道案内・旅行","jp":"公園","zh":"公园","py":"gōng yuán"},{"category":"交通・道案内・旅行","jp":"博物館","zh":"博物馆","py":"bó wù guǎn"},{"category":"交通・道案内・旅行","jp":"美術館","zh":"美术馆","py":"měi shù guǎn"},{"category":"交通・道案内・旅行","jp":"動物園","zh":"动物园","py":"dòng wù yuán"},{"category":"交通・道案内・旅行","jp":"寺／お寺","zh":"寺庙","py":"sì miào"},{"category":"感情・体調・病院","jp":"嬉しい","zh":"高兴","py":"gāo xìng"},{"category":"感情・体調・病院","jp":"楽しい","zh":"开心","py":"kāi xīn"},{"category":"感情・体調・病院","jp":"悲しい","zh":"难过","py":"nán guò"},{"category":"感情・体調・病院","jp":"寂しい","zh":"寂寞","py":"jì mò"},{"category":"感情・体調・病院","jp":"怒っている","zh":"生气","py":"shēng qì"},{"category":"感情・体調・病院","jp":"心配している","zh":"担心","py":"dān xīn"},{"category":"感情・体調・病院","jp":"緊張している","zh":"紧张","py":"jǐn zhāng"},{"category":"感情・体調・病院","jp":"リラックスしている","zh":"放松","py":"fàng sōng"},{"category":"感情・体調・病院","jp":"驚いた","zh":"吃惊","py":"chī jīng"},{"category":"感情・体調・病院","jp":"恥ずかしい","zh":"害羞","py":"hài xiū"},{"category":"感情・体調・病院","jp":"退屈だ","zh":"无聊","py":"wú liáo"},{"category":"感情・体調・病院","jp":"疲れた","zh":"累了","py":"lèi le"},{"category":"感情・体調・病院","jp":"眠い","zh":"困了","py":"kùn le"},{"category":"感情・体調・病院","jp":"満足している","zh":"满意","py":"mǎn yì"},{"category":"感情・体調・病院","jp":"失望した","zh":"失望","py":"shī wàng"},{"category":"感情・体調・病院","jp":"感動した","zh":"感动","py":"gǎn dòng"},{"category":"感情・体調・病院","jp":"羨ましい","zh":"羡慕","py":"xiàn mù"},{"category":"感情・体調・病院","jp":"好き","zh":"喜欢","py":"xǐ huan"},{"category":"感情・体調・病院","jp":"愛している","zh":"爱","py":"ài"},{"category":"感情・体調・病院","jp":"嫌い","zh":"讨厌","py":"tǎo yàn"},{"category":"感情・体調・病院","jp":"怖い","zh":"害怕","py":"hài pà"},{"category":"感情・体調・病院","jp":"安心した","zh":"放心","py":"fàng xīn"},{"category":"感情・体調・病院","jp":"後悔している","zh":"后悔","py":"hòu huǐ"},{"category":"感情・体調・病院","jp":"期待している","zh":"期待","py":"qī dài"},{"category":"感情・体調・病院","jp":"感謝している","zh":"感激","py":"gǎn jī"},{"category":"感情・体調・病院","jp":"気分がいい","zh":"心情很好","py":"xīn qíng hěn hǎo"},{"category":"感情・体調・病院","jp":"気分が悪い","zh":"心情不好","py":"xīn qíng bù hǎo"},{"category":"感情・体調・病院","jp":"体調が悪いです","zh":"我不舒服","py":"wǒ bù shū fu"},{"category":"感情・体調・病院","jp":"どうしましたか？（症状を聞く）","zh":"哪里不舒服？","py":"nǎ lǐ bù shū fu?"},{"category":"感情・体調・病院","jp":"頭が痛いです","zh":"我头疼","py":"wǒ tóu téng"},{"category":"感情・体調・病院","jp":"お腹が痛いです","zh":"我肚子疼","py":"wǒ dù zi téng"},{"category":"感情・体調・病院","jp":"喉が痛いです","zh":"我嗓子疼","py":"wǒ sǎng zi téng"},{"category":"感情・体調・病院","jp":"歯が痛いです","zh":"我牙疼","py":"wǒ yá téng"},{"category":"感情・体調・病院","jp":"腰が痛いです","zh":"我腰疼","py":"wǒ yāo téng"},{"category":"感情・体調・病院","jp":"胃が痛いです","zh":"我胃疼","py":"wǒ wèi téng"},{"category":"感情・体調・病院","jp":"熱があります","zh":"我发烧了","py":"wǒ fā shāo le"},{"category":"感情・体調・病院","jp":"風邪をひきました","zh":"我感冒了","py":"wǒ gǎn mào le"},{"category":"感情・体調・病院","jp":"咳が出ます","zh":"我咳嗽","py":"wǒ ké sou"},{"category":"感情・体調・病院","jp":"鼻水が出ます","zh":"我流鼻涕","py":"wǒ liú bí tì"},{"category":"感情・体調・病院","jp":"めまいがします","zh":"我头晕","py":"wǒ tóu yūn"},{"category":"感情・体調・病院","jp":"吐き気がします","zh":"我想吐","py":"wǒ xiǎng tù"},{"category":"感情・体調・病院","jp":"下痢をしています","zh":"我拉肚子","py":"wǒ lā dù zi"},{"category":"感情・体調・病院","jp":"アレルギーがあります","zh":"我过敏","py":"wǒ guò mǐn"},{"category":"感情・体調・病院","jp":"怪我をしました","zh":"我受伤了","py":"wǒ shòu shāng le"},{"category":"感情・体調・病院","jp":"病院","zh":"医院","py":"yī yuàn"},{"category":"感情・体調・病院","jp":"医者","zh":"医生","py":"yī shēng"},{"category":"感情・体調・病院","jp":"看護師","zh":"护士","py":"hù shi"},{"category":"感情・体調・病院","jp":"患者","zh":"病人","py":"bìng rén"},{"category":"感情・体調・病院","jp":"診察を受ける","zh":"看病","py":"kàn bìng"},{"category":"感情・体調・病院","jp":"受付をする","zh":"挂号","py":"guà hào"},{"category":"感情・体調・病院","jp":"薬を飲む","zh":"吃药","py":"chī yào"},{"category":"感情・体調・病院","jp":"注射をする","zh":"打针","py":"dǎ zhēn"},{"category":"感情・体調・病院","jp":"点滴をする","zh":"输液","py":"shū yè"},{"category":"感情・体調・病院","jp":"入院する","zh":"住院","py":"zhù yuàn"},{"category":"感情・体調・病院","jp":"退院する","zh":"出院","py":"chū yuàn"},{"category":"感情・体調・病院","jp":"体温を測る","zh":"量体温","py":"liáng tǐ wēn"},{"category":"感情・体調・病院","jp":"血圧を測る","zh":"量血压","py":"liáng xuè yā"},{"category":"感情・体調・病院","jp":"保険証","zh":"医保卡","py":"yī bǎo kǎ"},{"category":"感情・体調・病院","jp":"処方箋","zh":"处方","py":"chǔ fāng"},{"category":"感情・体調・病院","jp":"風邪薬","zh":"感冒药","py":"gǎn mào yào"},{"category":"感情・体調・病院","jp":"痛み止め","zh":"止痛药","py":"zhǐ tòng yào"},{"category":"感情・体調・病院","jp":"絆創膏","zh":"创可贴","py":"chuāng kě tiē"},{"category":"感情・体調・病院","jp":"マスク","zh":"口罩","py":"kǒu zhào"},{"category":"感情・体調・病院","jp":"消毒する","zh":"消毒","py":"xiāo dú"},{"category":"感情・体調・病院","jp":"休憩する","zh":"休息","py":"xiū xi"},{"category":"感情・体調・病院","jp":"よく眠れましたか？","zh":"睡得好吗？","py":"shuì de hǎo ma?"},{"category":"感情・体調・病院","jp":"不眠症です","zh":"我失眠了","py":"wǒ shī mián le"},{"category":"感情・体調・病院","jp":"健康","zh":"健康","py":"jiàn kāng"},{"category":"感情・体調・病院","jp":"運動する","zh":"运动","py":"yùn dòng"},{"category":"感情・体調・病院","jp":"ダイエットする","zh":"减肥","py":"jiǎn féi"},{"category":"感情・体調・病院","jp":"頭","zh":"头","py":"tóu"},{"category":"感情・体調・病院","jp":"目","zh":"眼睛","py":"yǎn jing"},{"category":"感情・体調・病院","jp":"耳","zh":"耳朵","py":"ěr duo"},{"category":"感情・体調・病院","jp":"鼻","zh":"鼻子","py":"bí zi"},{"category":"感情・体調・病院","jp":"口","zh":"嘴巴","py":"zuǐ ba"},{"category":"感情・体調・病院","jp":"歯","zh":"牙齿","py":"yá chǐ"},{"category":"感情・体調・病院","jp":"首","zh":"脖子","py":"bó zi"},{"category":"感情・体調・病院","jp":"肩","zh":"肩膀","py":"jiān bǎng"},{"category":"感情・体調・病院","jp":"腕","zh":"胳膊","py":"gē bo"},{"category":"感情・体調・病院","jp":"手","zh":"手","py":"shǒu"},{"category":"感情・体調・病院","jp":"指","zh":"手指","py":"shǒu zhǐ"},{"category":"感情・体調・病院","jp":"胸","zh":"胸","py":"xiōng"},{"category":"感情・体調・病院","jp":"背中","zh":"背","py":"bèi"},{"category":"感情・体調・病院","jp":"お腹","zh":"肚子","py":"dù zi"},{"category":"感情・体調・病院","jp":"足／脚","zh":"腿","py":"tuǐ"},{"category":"感情・体調・病院","jp":"足先","zh":"脚","py":"jiǎo"},{"category":"感情・体調・病院","jp":"膝","zh":"膝盖","py":"xī gài"},{"category":"感情・体調・病院","jp":"心臓","zh":"心脏","py":"xīn zàng"},{"category":"感情・体調・病院","jp":"皮膚","zh":"皮肤","py":"pí fū"},{"category":"感情・体調・病院","jp":"血","zh":"血","py":"xuè"},{"category":"感情・体調・病院","jp":"骨","zh":"骨头","py":"gǔ tou"},{"category":"感情・体調・病院","jp":"痛いです","zh":"很疼","py":"hěn téng"},{"category":"感情・体調・病院","jp":"痒いです","zh":"很痒","py":"hěn yǎng"},{"category":"感情・体調・病院","jp":"腫れています","zh":"肿了","py":"zhǒng le"},{"category":"感情・体調・病院","jp":"もう良くなりました","zh":"已经好了","py":"yǐ jīng hǎo le"},{"category":"感情・体調・病院","jp":"お大事にしてください","zh":"祝你早日康复","py":"zhù nǐ zǎo rì kāng fù"},{"category":"感情・体調・病院","jp":"救急車","zh":"救护车","py":"jiù hù chē"},{"category":"感情・体調・病院","jp":"110番（警察）","zh":"报警","py":"bào jǐng"},{"category":"感情・体調・病院","jp":"120番（救急）","zh":"叫救护车","py":"jiào jiù hù chē"},{"category":"感情・体調・病院","jp":"深呼吸してください","zh":"请深呼吸","py":"qǐng shēn hū xī"},{"category":"天気・季節・自然","jp":"今日の天気はどうですか？","zh":"今天天气怎么样？","py":"jīn tiān tiān qì zěn me yàng?"},{"category":"天気・季節・自然","jp":"今日はいい天気です","zh":"今天天气很好","py":"jīn tiān tiān qì hěn hǎo"},{"category":"天気・季節・自然","jp":"晴れ","zh":"晴天","py":"qíng tiān"},{"category":"天気・季節・自然","jp":"曇り","zh":"阴天","py":"yīn tiān"},{"category":"天気・季節・自然","jp":"雨が降っています","zh":"下雨了","py":"xià yǔ le"},{"category":"天気・季節・自然","jp":"雪が降っています","zh":"下雪了","py":"xià xuě le"},{"category":"天気・季節・自然","jp":"風が吹いています","zh":"刮风了","py":"guā fēng le"},{"category":"天気・季節・自然","jp":"台風","zh":"台风","py":"tái fēng"},{"category":"天気・季節・自然","jp":"雷","zh":"打雷","py":"dǎ léi"},{"category":"天気・季節・自然","jp":"稲妻","zh":"闪电","py":"shǎn diàn"},{"category":"天気・季節・自然","jp":"霧","zh":"雾","py":"wù"},{"category":"天気・季節・自然","jp":"虹","zh":"彩虹","py":"cǎi hóng"},{"category":"天気・季節・自然","jp":"暑い","zh":"热","py":"rè"},{"category":"天気・季節・自然","jp":"寒い","zh":"冷","py":"lěng"},{"category":"天気・季節・自然","jp":"涼しい","zh":"凉快","py":"liáng kuai"},{"category":"天気・季節・自然","jp":"暖かい","zh":"暖和","py":"nuǎn huo"},{"category":"天気・季節・自然","jp":"蒸し暑い","zh":"闷热","py":"mēn rè"},{"category":"天気・季節・自然","jp":"乾燥している","zh":"干燥","py":"gān zào"},{"category":"天気・季節・自然","jp":"湿気がある","zh":"潮湿","py":"cháo shī"},{"category":"天気・季節・自然","jp":"気温","zh":"气温","py":"qì wēn"},{"category":"天気・季節・自然","jp":"今日は何℃ですか？","zh":"今天多少度？","py":"jīn tiān duō shao dù?"},{"category":"天気・季節・自然","jp":"25℃です","zh":"二十五度","py":"èr shí wǔ dù"},{"category":"天気・季節・自然","jp":"マイナス5℃です","zh":"零下五度","py":"líng xià wǔ dù"},{"category":"天気・季節・自然","jp":"天気予報","zh":"天气预报","py":"tiān qì yù bào"},{"category":"天気・季節・自然","jp":"傘を持っていく","zh":"带伞","py":"dài sǎn"},{"category":"天気・季節・自然","jp":"雨が止みました","zh":"雨停了","py":"yǔ tíng le"},{"category":"天気・季節・自然","jp":"春","zh":"春天","py":"chūn tiān"},{"category":"天気・季節・自然","jp":"夏","zh":"夏天","py":"xià tiān"},{"category":"天気・季節・自然","jp":"秋","zh":"秋天","py":"qiū tiān"},{"category":"天気・季節・自然","jp":"冬","zh":"冬天","py":"dōng tiān"},{"category":"天気・季節・自然","jp":"四季","zh":"四季","py":"sì jì"},{"category":"天気・季節・自然","jp":"桜","zh":"樱花","py":"yīng huā"},{"category":"天気・季節・自然","jp":"ジャスミン（茉莉花）","zh":"茉莉花","py":"mò lì huā"},{"category":"天気・季節・自然","jp":"梅の花","zh":"梅花","py":"méi huā"},{"category":"天気・季節・自然","jp":"ひまわり","zh":"向日葵","py":"xiàng rì kuí"},{"category":"天気・季節・自然","jp":"紅葉","zh":"红叶","py":"hóng yè"},{"category":"天気・季節・自然","jp":"太陽","zh":"太阳","py":"tài yáng"},{"category":"天気・季節・自然","jp":"月","zh":"月亮","py":"yuè liang"},{"category":"天気・季節・自然","jp":"星","zh":"星星","py":"xīng xing"},{"category":"天気・季節・自然","jp":"空","zh":"天空","py":"tiān kōng"},{"category":"天気・季節・自然","jp":"雲","zh":"云","py":"yún"},{"category":"天気・季節・自然","jp":"山","zh":"山","py":"shān"},{"category":"天気・季節・自然","jp":"川","zh":"河","py":"hé"},{"category":"天気・季節・自然","jp":"海","zh":"海","py":"hǎi"},{"category":"天気・季節・自然","jp":"湖","zh":"湖","py":"hú"},{"category":"天気・季節・自然","jp":"森","zh":"森林","py":"sēn lín"},{"category":"天気・季節・自然","jp":"木","zh":"树","py":"shù"},{"category":"天気・季節・自然","jp":"花","zh":"花","py":"huā"},{"category":"天気・季節・自然","jp":"草","zh":"草","py":"cǎo"},{"category":"天気・季節・自然","jp":"石","zh":"石头","py":"shí tou"},{"category":"天気・季節・自然","jp":"土","zh":"土","py":"tǔ"},{"category":"天気・季節・自然","jp":"水","zh":"水","py":"shuǐ"},{"category":"天気・季節・自然","jp":"火","zh":"火","py":"huǒ"},{"category":"天気・季節・自然","jp":"空気","zh":"空气","py":"kōng qì"},{"category":"天気・季節・自然","jp":"地球","zh":"地球","py":"dì qiú"},{"category":"天気・季節・自然","jp":"自然","zh":"自然","py":"zì rán"},{"category":"天気・季節・自然","jp":"環境","zh":"环境","py":"huán jìng"},{"category":"天気・季節・自然","jp":"動物","zh":"动物","py":"dòng wù"},{"category":"天気・季節・自然","jp":"植物","zh":"植物","py":"zhí wù"},{"category":"天気・季節・自然","jp":"鳥","zh":"鸟","py":"niǎo"},{"category":"天気・季節・自然","jp":"カササギ","zh":"喜鹊","py":"xǐ què"},{"category":"天気・季節・自然","jp":"パンダ","zh":"熊猫","py":"xióng māo"},{"category":"天気・季節・自然","jp":"犬","zh":"狗","py":"gǒu"},{"category":"天気・季節・自然","jp":"猫","zh":"猫","py":"māo"},{"category":"天気・季節・自然","jp":"馬","zh":"马","py":"mǎ"},{"category":"天気・季節・自然","jp":"牛","zh":"牛","py":"niú"},{"category":"天気・季節・自然","jp":"羊","zh":"羊","py":"yáng"},{"category":"天気・季節・自然","jp":"猿","zh":"猴子","py":"hóu zi"},{"category":"天気・季節・自然","jp":"ウサギ","zh":"兔子","py":"tù zi"},{"category":"天気・季節・自然","jp":"蝶","zh":"蝴蝶","py":"hú dié"},{"category":"天気・季節・自然","jp":"蚊","zh":"蚊子","py":"wén zi"},{"category":"天気・季節・自然","jp":"ハエ","zh":"苍蝇","py":"cāng ying"},{"category":"天気・季節・自然","jp":"地震","zh":"地震","py":"dì zhèn"},{"category":"天気・季節・自然","jp":"洪水","zh":"洪水","py":"hóng shuǐ"},{"category":"天気・季節・自然","jp":"温泉","zh":"温泉","py":"wēn quán"},{"category":"天気・季節・自然","jp":"火山","zh":"火山","py":"huǒ shān"},{"category":"天気・季節・自然","jp":"島","zh":"岛","py":"dǎo"},{"category":"天気・季節・自然","jp":"砂浜","zh":"沙滩","py":"shā tān"},{"category":"天気・季節・自然","jp":"草原","zh":"草原","py":"cǎo yuán"},{"category":"天気・季節・自然","jp":"砂漠","zh":"沙漠","py":"shā mò"},{"category":"天気・季節・自然","jp":"滝","zh":"瀑布","py":"pù bù"},{"category":"天気・季節・自然","jp":"日の出","zh":"日出","py":"rì chū"},{"category":"天気・季節・自然","jp":"日の入り","zh":"日落","py":"rì luò"},{"category":"天気・季節・自然","jp":"月がきれいです","zh":"月亮很美","py":"yuè liang hěn měi"},{"category":"天気・季節・自然","jp":"空気がきれいです","zh":"空气很新鲜","py":"kōng qì hěn xīn xiān"},{"category":"天気・季節・自然","jp":"景色が素晴らしいです","zh":"风景很美","py":"fēng jǐng hěn měi"},{"category":"天気・季節・自然","jp":"春は暖かいです","zh":"春天很暖和","py":"chūn tiān hěn nuǎn huo"},{"category":"天気・季節・自然","jp":"夏は暑いです","zh":"夏天很热","py":"xià tiān hěn rè"},{"category":"天気・季節・自然","jp":"秋は涼しいです","zh":"秋天很凉快","py":"qiū tiān hěn liáng kuai"},{"category":"天気・季節・自然","jp":"冬は寒いです","zh":"冬天很冷","py":"dōng tiān hěn lěng"},{"category":"天気・季節・自然","jp":"どの季節が一番好きですか？","zh":"你最喜欢哪个季节？","py":"nǐ zuì xǐ huan nǎ ge jì jié?"},{"category":"天気・季節・自然","jp":"秋が一番好きです","zh":"我最喜欢秋天","py":"wǒ zuì xǐ huan qiū tiān"},{"category":"天気・季節・自然","jp":"明日は晴れるでしょう","zh":"明天会晴天吧","py":"míng tiān huì qíng tiān ba"},{"category":"天気・季節・自然","jp":"大雨","zh":"大雨","py":"dà yǔ"},{"category":"天気・季節・自然","jp":"小雨","zh":"小雨","py":"xiǎo yǔ"},{"category":"天気・季節・自然","jp":"大雪","zh":"大雪","py":"dà xuě"},{"category":"天気・季節・自然","jp":"強風","zh":"大风","py":"dà fēng"},{"category":"天気・季節・自然","jp":"日焼け止めを塗る","zh":"涂防晒霜","py":"tú fáng shài shuāng"},{"category":"天気・季節・自然","jp":"コートを着る","zh":"穿外套","py":"chuān wài tào"},{"category":"天気・季節・自然","jp":"風邪をひかないように気をつけて","zh":"小心别感冒","py":"xiǎo xīn bié gǎn mào"},{"category":"趣味・文化・日常動作","jp":"起きる","zh":"起床","py":"qǐ chuáng"},{"category":"趣味・文化・日常動作","jp":"寝る","zh":"睡觉","py":"shuì jiào"},{"category":"趣味・文化・日常動作","jp":"顔を洗う","zh":"洗脸","py":"xǐ liǎn"},{"category":"趣味・文化・日常動作","jp":"歯を磨く","zh":"刷牙","py":"shuā yá"},{"category":"趣味・文化・日常動作","jp":"シャワーを浴びる","zh":"洗澡","py":"xǐ zǎo"},{"category":"趣味・文化・日常動作","jp":"服を着る","zh":"穿衣服","py":"chuān yī fu"},{"category":"趣味・文化・日常動作","jp":"靴を履く","zh":"穿鞋","py":"chuān xié"},{"category":"趣味・文化・日常動作","jp":"食べる","zh":"吃","py":"chī"},{"category":"趣味・文化・日常動作","jp":"飲む","zh":"喝","py":"hē"},{"category":"趣味・文化・日常動作","jp":"料理をする","zh":"做饭","py":"zuò fàn"},{"category":"趣味・文化・日常動作","jp":"掃除する","zh":"打扫","py":"dǎ sǎo"},{"category":"趣味・文化・日常動作","jp":"洗濯する","zh":"洗衣服","py":"xǐ yī fu"},{"category":"趣味・文化・日常動作","jp":"買い物する","zh":"买东西","py":"mǎi dōng xi"},{"category":"趣味・文化・日常動作","jp":"歩く","zh":"走路","py":"zǒu lù"},{"category":"趣味・文化・日常動作","jp":"走る","zh":"跑步","py":"pǎo bù"},{"category":"趣味・文化・日常動作","jp":"泳ぐ","zh":"游泳","py":"yóu yǒng"},{"category":"趣味・文化・日常動作","jp":"見る／読む","zh":"看","py":"kàn"},{"category":"趣味・文化・日常動作","jp":"聞く／聴く","zh":"听","py":"tīng"},{"category":"趣味・文化・日常動作","jp":"話す／言う","zh":"说","py":"shuō"},{"category":"趣味・文化・日常動作","jp":"書く","zh":"写","py":"xiě"},{"category":"趣味・文化・日常動作","jp":"歌う","zh":"唱歌","py":"chàng gē"},{"category":"趣味・文化・日常動作","jp":"踊る","zh":"跳舞","py":"tiào wǔ"},{"category":"趣味・文化・日常動作","jp":"絵を描く","zh":"画画","py":"huà huà"},{"category":"趣味・文化・日常動作","jp":"写真を撮る","zh":"拍照","py":"pāi zhào"},{"category":"趣味・文化・日常動作","jp":"映画を見る","zh":"看电影","py":"kàn diàn yǐng"},{"category":"趣味・文化・日常動作","jp":"テレビを見る","zh":"看电视","py":"kàn diàn shì"},{"category":"趣味・文化・日常動作","jp":"本を読む","zh":"看书","py":"kàn shū"},{"category":"趣味・文化・日常動作","jp":"新聞を読む","zh":"看报纸","py":"kàn bào zhǐ"},{"category":"趣味・文化・日常動作","jp":"スマホを見る","zh":"看手机","py":"kàn shǒu jī"},{"category":"趣味・文化・日常動作","jp":"パソコンを使う","zh":"用电脑","py":"yòng diàn nǎo"},{"category":"趣味・文化・日常動作","jp":"音楽を聴く","zh":"听音乐","py":"tīng yīn yuè"},{"category":"趣味・文化・日常動作","jp":"ピアノを弾く","zh":"弹钢琴","py":"tán gāng qín"},{"category":"趣味・文化・日常動作","jp":"ギターを弾く","zh":"弹吉他","py":"tán jí tā"},{"category":"趣味・文化・日常動作","jp":"サッカーをする","zh":"踢足球","py":"tī zú qiú"},{"category":"趣味・文化・日常動作","jp":"バスケットボールをする","zh":"打篮球","py":"dǎ lán qiú"},{"category":"趣味・文化・日常動作","jp":"卓球をする","zh":"打乒乓球","py":"dǎ pīng pāng qiú"},{"category":"趣味・文化・日常動作","jp":"バドミントンをする","zh":"打羽毛球","py":"dǎ yǔ máo qiú"},{"category":"趣味・文化・日常動作","jp":"テニスをする","zh":"打网球","py":"dǎ wǎng qiú"},{"category":"趣味・文化・日常動作","jp":"太極拳をする","zh":"打太极拳","py":"dǎ tài jí quán"},{"category":"趣味・文化・日常動作","jp":"山に登る","zh":"爬山","py":"pá shān"},{"category":"趣味・文化・日常動作","jp":"散歩する","zh":"散步","py":"sàn bù"},{"category":"趣味・文化・日常動作","jp":"釣りをする","zh":"钓鱼","py":"diào yú"},{"category":"趣味・文化・日常動作","jp":"旅行する","zh":"旅游","py":"lǚ yóu"},{"category":"趣味・文化・日常動作","jp":"遊ぶ","zh":"玩","py":"wán"},{"category":"趣味・文化・日常動作","jp":"休む","zh":"休息","py":"xiū xi"},{"category":"趣味・文化・日常動作","jp":"待つ","zh":"等","py":"děng"},{"category":"趣味・文化・日常動作","jp":"探す","zh":"找","py":"zhǎo"},{"category":"趣味・文化・日常動作","jp":"見つける","zh":"找到","py":"zhǎo dào"},{"category":"趣味・文化・日常動作","jp":"買う","zh":"买","py":"mǎi"},{"category":"趣味・文化・日常動作","jp":"売る","zh":"卖","py":"mài"},{"category":"趣味・文化・日常動作","jp":"送る／プレゼントする","zh":"送","py":"sòng"},{"category":"趣味・文化・日常動作","jp":"受け取る","zh":"收到","py":"shōu dào"},{"category":"趣味・文化・日常動作","jp":"貸す","zh":"借给","py":"jiè gěi"},{"category":"趣味・文化・日常動作","jp":"借りる","zh":"借","py":"jiè"},{"category":"趣味・文化・日常動作","jp":"返す","zh":"还","py":"huán"},{"category":"趣味・文化・日常動作","jp":"開ける","zh":"打开","py":"dǎ kāi"},{"category":"趣味・文化・日常動作","jp":"閉める","zh":"关上","py":"guān shang"},{"category":"趣味・文化・日常動作","jp":"入る","zh":"进去","py":"jìn qù"},{"category":"趣味・文化・日常動作","jp":"出る","zh":"出去","py":"chū qù"},{"category":"趣味・文化・日常動作","jp":"座る","zh":"坐","py":"zuò"},{"category":"趣味・文化・日常動作","jp":"立つ","zh":"站","py":"zhàn"},{"category":"趣味・文化・日常動作","jp":"笑う","zh":"笑","py":"xiào"},{"category":"趣味・文化・日常動作","jp":"泣く","zh":"哭","py":"kū"},{"category":"趣味・文化・日常動作","jp":"考える","zh":"想","py":"xiǎng"},{"category":"趣味・文化・日常動作","jp":"覚える","zh":"记住","py":"jì zhu"},{"category":"趣味・文化・日常動作","jp":"忘れる","zh":"忘记","py":"wàng jì"},{"category":"趣味・文化・日常動作","jp":"始める","zh":"开始","py":"kāi shǐ"},{"category":"趣味・文化・日常動作","jp":"終わる","zh":"结束","py":"jié shù"},{"category":"趣味・文化・日常動作","jp":"続ける","zh":"继续","py":"jì xù"},{"category":"趣味・文化・日常動作","jp":"止める","zh":"停止","py":"tíng zhǐ"},{"category":"趣味・文化・日常動作","jp":"変える","zh":"改变","py":"gǎi biàn"},{"category":"趣味・文化・日常動作","jp":"選ぶ","zh":"选择","py":"xuǎn zé"},{"category":"趣味・文化・日常動作","jp":"決める","zh":"决定","py":"jué dìng"},{"category":"趣味・文化・日常動作","jp":"準備する","zh":"准备","py":"zhǔn bèi"},{"category":"趣味・文化・日常動作","jp":"参加する","zh":"参加","py":"cān jiā"},{"category":"趣味・文化・日常動作","jp":"交流する","zh":"交流","py":"jiāo liú"},{"category":"趣味・文化・日常動作","jp":"紹介する","zh":"介绍","py":"jiè shào"},{"category":"趣味・文化・日常動作","jp":"説明する","zh":"解释","py":"jiě shì"},{"category":"趣味・文化・日常動作","jp":"質問する","zh":"提问","py":"tí wèn"},{"category":"趣味・文化・日常動作","jp":"答える","zh":"回答","py":"huí dá"},{"category":"趣味・文化・日常動作","jp":"電話をかける","zh":"打电话","py":"dǎ diàn huà"},{"category":"趣味・文化・日常動作","jp":"メッセージを送る","zh":"发信息","py":"fā xìn xī"},{"category":"趣味・文化・日常動作","jp":"メールを送る","zh":"发邮件","py":"fā yóu jiàn"},{"category":"趣味・文化・日常動作","jp":"インターネットをする","zh":"上网","py":"shàng wǎng"},{"category":"趣味・文化・日常動作","jp":"検索する","zh":"搜索","py":"sōu suǒ"},{"category":"趣味・文化・日常動作","jp":"ダウンロードする","zh":"下载","py":"xià zǎi"},{"category":"趣味・文化・日常動作","jp":"春節（旧正月）","zh":"春节","py":"chūn jié"},{"category":"趣味・文化・日常動作","jp":"中秋節","zh":"中秋节","py":"zhōng qiū jié"},{"category":"趣味・文化・日常動作","jp":"端午節","zh":"端午节","py":"duān wǔ jié"},{"category":"趣味・文化・日常動作","jp":"月餅","zh":"月饼","py":"yuè bǐng"},{"category":"趣味・文化・日常動作","jp":"ちまき","zh":"粽子","py":"zòng zi"},{"category":"趣味・文化・日常動作","jp":"書道","zh":"书法","py":"shū fǎ"},{"category":"趣味・文化・日常動作","jp":"京劇","zh":"京剧","py":"jīng jù"},{"category":"趣味・文化・日常動作","jp":"茶道","zh":"茶道","py":"chá dào"},{"category":"趣味・文化・日常動作","jp":"漢詩","zh":"唐诗","py":"táng shī"},{"category":"趣味・文化・日常動作","jp":"ことわざ","zh":"谚语","py":"yàn yǔ"},{"category":"趣味・文化・日常動作","jp":"文化","zh":"文化","py":"wén huà"},{"category":"趣味・文化・日常動作","jp":"伝統","zh":"传统","py":"chuán tǒng"},{"category":"趣味・文化・日常動作","jp":"歴史","zh":"历史","py":"lì shǐ"},{"category":"趣味・文化・日常動作","jp":"友好","zh":"友好","py":"yǒu hǎo"},{"category":"仕事・学校・学習","jp":"会社","zh":"公司","py":"gōng sī"},{"category":"仕事・学校・学習","jp":"仕事","zh":"工作","py":"gōng zuò"},{"category":"仕事・学校・学習","jp":"出勤する","zh":"上班","py":"shàng bān"},{"category":"仕事・学校・学習","jp":"退勤する","zh":"下班","py":"xià bān"},{"category":"仕事・学校・学習","jp":"残業する","zh":"加班","py":"jiā bān"},{"category":"仕事・学校・学習","jp":"出張する","zh":"出差","py":"chū chāi"},{"category":"仕事・学校・学習","jp":"有給休暇をとる","zh":"请假","py":"qǐng jià"},{"category":"仕事・学校・学習","jp":"会議","zh":"会议","py":"huì yì"},{"category":"仕事・学校・学習","jp":"会議を開く","zh":"开会","py":"kāi huì"},{"category":"仕事・学校・学習","jp":"資料","zh":"资料","py":"zī liào"},{"category":"仕事・学校・学習","jp":"書類","zh":"文件","py":"wén jiàn"},{"category":"仕事・学校・学習","jp":"契約","zh":"合同","py":"hé tong"},{"category":"仕事・学校・学習","jp":"計画","zh":"计划","py":"jì huà"},{"category":"仕事・学校・学習","jp":"報告する","zh":"报告","py":"bào gào"},{"category":"仕事・学校・学習","jp":"相談する","zh":"商量","py":"shāng liang"},{"category":"仕事・学校・学習","jp":"確認する","zh":"确认","py":"què rèn"},{"category":"仕事・学校・学習","jp":"連絡する","zh":"联系","py":"lián xì"},{"category":"仕事・学校・学習","jp":"協力する","zh":"合作","py":"hé zuò"},{"category":"仕事・学校・学習","jp":"成功する","zh":"成功","py":"chéng gōng"},{"category":"仕事・学校・学習","jp":"失敗する","zh":"失败","py":"shī bài"},{"category":"仕事・学校・学習","jp":"努力する","zh":"努力","py":"nǔ lì"},{"category":"仕事・学校・学習","jp":"給料","zh":"工资","py":"gōng zī"},{"category":"仕事・学校・学習","jp":"ボーナス","zh":"奖金","py":"jiǎng jīn"},{"category":"仕事・学校・学習","jp":"名刺","zh":"名片","py":"míng piàn"},{"category":"仕事・学校・学習","jp":"電話番号","zh":"电话号码","py":"diàn huà hào mǎ"},{"category":"仕事・学校・学習","jp":"メールアドレス","zh":"电子邮箱","py":"diàn zǐ yóu xiāng"},{"category":"仕事・学校・学習","jp":"住所","zh":"地址","py":"dì zhǐ"},{"category":"仕事・学校・学習","jp":"学校","zh":"学校","py":"xué xiào"},{"category":"仕事・学校・学習","jp":"小学校","zh":"小学","py":"xiǎo xué"},{"category":"仕事・学校・学習","jp":"中学校","zh":"中学","py":"zhōng xué"},{"category":"仕事・学校・学習","jp":"高校","zh":"高中","py":"gāo zhōng"},{"category":"仕事・学校・学習","jp":"大学","zh":"大学","py":"dà xué"},{"category":"仕事・学校・学習","jp":"教室","zh":"教室","py":"jiào shì"},{"category":"仕事・学校・学習","jp":"図書館","zh":"图书馆","py":"tú shū guǎn"},{"category":"仕事・学校・学習","jp":"授業","zh":"课","py":"kè"},{"category":"仕事・学校・学習","jp":"授業に出る","zh":"上课","py":"shàng kè"},{"category":"仕事・学校・学習","jp":"授業が終わる","zh":"下课","py":"xià kè"},{"category":"仕事・学校・学習","jp":"勉強する","zh":"学习","py":"xué xí"},{"category":"仕事・学校・学習","jp":"復習する","zh":"复习","py":"fù xí"},{"category":"仕事・学校・学習","jp":"予習する","zh":"预习","py":"yù xí"},{"category":"仕事・学校・学習","jp":"練習する","zh":"练习","py":"liàn xí"},{"category":"仕事・学校・学習","jp":"宿題","zh":"作业","py":"zuò yè"},{"category":"仕事・学校・学習","jp":"試験／テスト","zh":"考试","py":"kǎo shì"},{"category":"仕事・学校・学習","jp":"合格する","zh":"及格","py":"jí gé"},{"category":"仕事・学校・学習","jp":"成績","zh":"成绩","py":"chéng jì"},{"category":"仕事・学校・学習","jp":"卒業する","zh":"毕业","py":"bì yè"},{"category":"仕事・学校・学習","jp":"入学する","zh":"入学","py":"rù xué"},{"category":"仕事・学校・学習","jp":"留学する","zh":"留学","py":"liú xué"},{"category":"仕事・学校・学習","jp":"専門／専攻","zh":"专业","py":"zhuān yè"},{"category":"仕事・学校・学習","jp":"中国語","zh":"中文","py":"zhōng wén"},{"category":"仕事・学校・学習","jp":"日本語","zh":"日语","py":"rì yǔ"},{"category":"仕事・学校・学習","jp":"英語","zh":"英语","py":"yīng yǔ"},{"category":"仕事・学校・学習","jp":"韓国語","zh":"韩语","py":"hán yǔ"},{"category":"仕事・学校・学習","jp":"発音","zh":"发音","py":"fā yīn"},{"category":"仕事・学校・学習","jp":"声調","zh":"声调","py":"shēng diào"},{"category":"仕事・学校・学習","jp":"ピンイン","zh":"拼音","py":"pīn yīn"},{"category":"仕事・学校・学習","jp":"漢字","zh":"汉字","py":"hàn zì"},{"category":"仕事・学校・学習","jp":"単語","zh":"单词","py":"dān cí"},{"category":"仕事・学校・学習","jp":"文法","zh":"语法","py":"yǔ fǎ"},{"category":"仕事・学校・学習","jp":"意味","zh":"意思","py":"yì si"},{"category":"仕事・学校・学習","jp":"翻訳する","zh":"翻译","py":"fān yì"},{"category":"仕事・学校・学習","jp":"辞書","zh":"词典","py":"cí diǎn"},{"category":"仕事・学校・学習","jp":"教科書","zh":"课本","py":"kè běn"},{"category":"仕事・学校・学習","jp":"ノート","zh":"笔记本","py":"bǐ jì běn"},{"category":"仕事・学校・学習","jp":"ペン","zh":"笔","py":"bǐ"},{"category":"仕事・学校・学習","jp":"鉛筆","zh":"铅笔","py":"qiān bǐ"},{"category":"仕事・学校・学習","jp":"消しゴム","zh":"橡皮","py":"xiàng pí"},{"category":"仕事・学校・学習","jp":"黒板","zh":"黑板","py":"hēi bǎn"},{"category":"仕事・学校・学習","jp":"質問","zh":"问题","py":"wèn tí"},{"category":"仕事・学校・学習","jp":"答え","zh":"答案","py":"dá àn"},{"category":"仕事・学校・学習","jp":"正しい","zh":"正确","py":"zhèng què"},{"category":"仕事・学校・学習","jp":"間違い","zh":"错误","py":"cuò wù"},{"category":"仕事・学校・学習","jp":"簡単","zh":"简单","py":"jiǎn dān"},{"category":"仕事・学校・学習","jp":"難しい","zh":"难","py":"nán"},{"category":"仕事・学校・学習","jp":"重要","zh":"重要","py":"zhòng yào"},{"category":"仕事・学校・学習","jp":"必要","zh":"必要","py":"bì yào"},{"category":"仕事・学校・学習","jp":"進歩する","zh":"进步","py":"jìn bù"},{"category":"仕事・学校・学習","jp":"上達する","zh":"提高","py":"tí gāo"},{"category":"仕事・学校・学習","jp":"スピーチ","zh":"演讲","py":"yǎn jiǎng"},{"category":"仕事・学校・学習","jp":"コンテスト","zh":"比赛","py":"bǐ sài"},{"category":"仕事・学校・学習","jp":"原稿","zh":"稿子","py":"gǎo zi"},{"category":"仕事・学校・学習","jp":"暗記する","zh":"背诵","py":"bèi sòng"},{"category":"仕事・学校・学習","jp":"読む（音読する）","zh":"朗读","py":"lǎng dú"},{"category":"仕事・学校・学習","jp":"聞き取る","zh":"听懂","py":"tīng dǒng"},{"category":"仕事・学校・学習","jp":"読み取る","zh":"看懂","py":"kàn dǒng"},{"category":"仕事・学校・学習","jp":"表現する","zh":"表达","py":"biǎo dá"},{"category":"仕事・学校・学習","jp":"理解する","zh":"理解","py":"lǐ jiě"},{"category":"仕事・学校・学習","jp":"知識","zh":"知识","py":"zhī shi"},{"category":"仕事・学校・学習","jp":"経験","zh":"经验","py":"jīng yàn"},{"category":"仕事・学校・学習","jp":"能力","zh":"能力","py":"néng lì"},{"category":"仕事・学校・学習","jp":"目標","zh":"目标","py":"mù biāo"},{"category":"仕事・学校・学習","jp":"夢","zh":"梦想","py":"mèng xiǎng"},{"category":"仕事・学校・学習","jp":"希望","zh":"希望","py":"xī wàng"},{"category":"仕事・学校・学習","jp":"興味","zh":"兴趣","py":"xìng qù"},{"category":"仕事・学校・学習","jp":"趣味","zh":"爱好","py":"ài hào"},{"category":"仕事・学校・学習","jp":"習慣","zh":"习惯","py":"xí guàn"},{"category":"仕事・学校・学習","jp":"方法","zh":"方法","py":"fāng fǎ"},{"category":"仕事・学校・学習","jp":"結果","zh":"结果","py":"jié guǒ"},{"category":"仕事・学校・学習","jp":"原因","zh":"原因","py":"yuán yīn"},{"category":"仕事・学校・学習","jp":"理由","zh":"理由","py":"lǐ yóu"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"大きい","zh":"大","py":"dà"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"小さい","zh":"小","py":"xiǎo"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"多い","zh":"多","py":"duō"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"少ない","zh":"少","py":"shǎo"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"長い","zh":"长","py":"cháng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"短い","zh":"短","py":"duǎn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"高い（身長・建物）","zh":"高","py":"gāo"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"低い","zh":"矮","py":"ǎi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"新しい","zh":"新","py":"xīn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"古い","zh":"旧","py":"jiù"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"良い","zh":"好","py":"hǎo"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"悪い","zh":"坏","py":"huài"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"速い／早い","zh":"快","py":"kuài"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"遅い","zh":"慢","py":"màn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"重い","zh":"重","py":"zhòng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"軽い","zh":"轻","py":"qīng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"明るい","zh":"亮","py":"liàng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"暗い","zh":"暗","py":"àn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"きれい（清潔）","zh":"干净","py":"gān jìng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"汚い","zh":"脏","py":"zāng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"静か","zh":"安静","py":"ān jìng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"賑やか","zh":"热闹","py":"rè nao"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"うるさい","zh":"吵","py":"chǎo"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"便利","zh":"方便","py":"fāng biàn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"不便","zh":"不方便","py":"bù fāng biàn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"安全","zh":"安全","py":"ān quán"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"危険","zh":"危险","py":"wēi xiǎn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"特別","zh":"特别","py":"tè bié"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"普通","zh":"普通","py":"pǔ tōng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"有名","zh":"有名","py":"yǒu míng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"同じ","zh":"一样","py":"yí yàng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"違う","zh":"不一样","py":"bù yí yàng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"とても","zh":"很","py":"hěn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"非常に","zh":"非常","py":"fēi cháng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"最も／一番","zh":"最","py":"zuì"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"もっと／さらに","zh":"更","py":"gèng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"少し／ちょっと","zh":"一点儿","py":"yì diǎnr"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"全部／すべて","zh":"都","py":"dōu"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"も／また","zh":"也","py":"yě"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"また（再び）","zh":"再","py":"zài"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"また（すでに・再び）","zh":"又","py":"yòu"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"ちょうど／まさに","zh":"就","py":"jiù"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"やっと／ようやく","zh":"才","py":"cái"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"突然","zh":"突然","py":"tū rán"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"すぐ","zh":"马上","py":"mǎ shàng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"だんだん","zh":"渐渐","py":"jiàn jiàn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"一緒に","zh":"一起","py":"yì qǐ"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"一人で","zh":"一个人","py":"yí ge rén"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"互いに","zh":"互相","py":"hù xiāng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"絶対に／必ず","zh":"一定","py":"yí dìng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"もし〜なら","zh":"如果","py":"rú guǒ"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"なぜなら〜だから","zh":"因为","py":"yīn wèi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"だから／それで","zh":"所以","py":"suǒ yǐ"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"しかし／でも","zh":"但是","py":"dàn shì"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜けれども","zh":"虽然","py":"suī rán"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"そして／しかも","zh":"而且","py":"ér qiě"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"あるいは／または","zh":"或者","py":"huò zhě"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"それとも（疑問文）","zh":"还是","py":"hái shi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜だけでなく","zh":"不但","py":"bú dàn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜でさえ","zh":"甚至","py":"shèn zhì"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"たとえば","zh":"比如","py":"bǐ rú"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"つまり","zh":"也就是说","py":"yě jiù shì shuō"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"実は／実際は","zh":"其实","py":"qí shí"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"結局／最終的に","zh":"最后","py":"zuì hòu"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"まず／最初に","zh":"首先","py":"shǒu xiān"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"次に","zh":"其次","py":"qí cì"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"そのうえ","zh":"另外","py":"lìng wài"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜について","zh":"关于","py":"guān yú"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜に対して","zh":"对","py":"duì"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜のために","zh":"为了","py":"wèi le"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜によって","zh":"根据","py":"gēn jù"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜を除いて","zh":"除了","py":"chú le"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜から（起点）","zh":"从","py":"cóng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜まで（終点）","zh":"到","py":"dào"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜と一緒に","zh":"跟","py":"gēn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜より（比較）","zh":"比","py":"bǐ"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜のほうへ","zh":"往","py":"wǎng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜を（処置文）","zh":"把","py":"bǎ"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜に〜される（受身）","zh":"被","py":"bèi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜できる（能力・習得）","zh":"会","py":"huì"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜できる（可能・条件）","zh":"能","py":"néng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜してもよい（許可）","zh":"可以","py":"kě yǐ"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜すべきだ","zh":"应该","py":"yīng gāi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜したい","zh":"想","py":"xiǎng"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜する必要がある","zh":"需要","py":"xū yào"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜しなければならない","zh":"必须","py":"bì xū"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜するつもりだ","zh":"打算","py":"dǎ suàn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜したことがある","zh":"……过","py":"……guò"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜しているところだ","zh":"正在……","py":"zhèng zài……"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"もうすぐ〜する","zh":"快要……了","py":"kuài yào……le"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜し終わる","zh":"……完","py":"……wán"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"〜して見る（試す）","zh":"……看看","py":"……kàn kan"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"本当にありがとう","zh":"太谢谢你了","py":"tài xiè xie nǐ le"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"どういたしまして、お安い御用です","zh":"小意思","py":"xiǎo yì si"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"また今度ね","zh":"下次吧","py":"xià cì ba"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"楽しんできてね","zh":"玩得开心","py":"wán de kāi xīn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"気をつけて","zh":"小心点","py":"xiǎo xīn diǎn"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"連絡待ってるね","zh":"等你的消息","py":"děng nǐ de xiāo xi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"素晴らしいアイデアだね","zh":"好主意","py":"hǎo zhǔ yi"},{"category":"形容詞・副詞・接続詞・会話表現","jp":"微力だけど、無力じゃない","zh":"微力，但不无力","py":"wēi lì, dàn bù wú lì"},{"category":"家・暮らし・生活用品","jp":"家","zh":"家","py":"jiā"},{"category":"家・暮らし・生活用品","jp":"部屋","zh":"房间","py":"fáng jiān"},{"category":"家・暮らし・生活用品","jp":"リビング","zh":"客厅","py":"kè tīng"},{"category":"家・暮らし・生活用品","jp":"寝室","zh":"卧室","py":"wò shì"},{"category":"家・暮らし・生活用品","jp":"キッチン","zh":"厨房","py":"chú fáng"},{"category":"家・暮らし・生活用品","jp":"浴室／お風呂","zh":"浴室","py":"yù shì"},{"category":"家・暮らし・生活用品","jp":"トイレ","zh":"厕所","py":"cè suǒ"},{"category":"家・暮らし・生活用品","jp":"ベランダ","zh":"阳台","py":"yáng tái"},{"category":"家・暮らし・生活用品","jp":"玄関","zh":"玄关","py":"xuán guān"},{"category":"家・暮らし・生活用品","jp":"ドア","zh":"门","py":"mén"},{"category":"家・暮らし・生活用品","jp":"窓","zh":"窗户","py":"chuāng hu"},{"category":"家・暮らし・生活用品","jp":"壁","zh":"墙","py":"qiáng"},{"category":"家・暮らし・生活用品","jp":"床","zh":"地板","py":"dì bǎn"},{"category":"家・暮らし・生活用品","jp":"天井","zh":"天花板","py":"tiān huā bǎn"},{"category":"家・暮らし・生活用品","jp":"机／テーブル","zh":"桌子","py":"zhuō zi"},{"category":"家・暮らし・生活用品","jp":"椅子","zh":"椅子","py":"yǐ zi"},{"category":"家・暮らし・生活用品","jp":"ベッド","zh":"床","py":"chuáng"},{"category":"家・暮らし・生活用品","jp":"ソファ","zh":"沙发","py":"shā fā"},{"category":"家・暮らし・生活用品","jp":"本棚","zh":"书架","py":"shū jià"},{"category":"家・暮らし・生活用品","jp":"タンス／クローゼット","zh":"衣柜","py":"yī guì"},{"category":"家・暮らし・生活用品","jp":"鏡","zh":"镜子","py":"jìng zi"},{"category":"家・暮らし・生活用品","jp":"電気／ライト","zh":"灯","py":"dēng"},{"category":"家・暮らし・生活用品","jp":"エアコン","zh":"空调","py":"kōng tiáo"},{"category":"家・暮らし・生活用品","jp":"扇風機","zh":"电风扇","py":"diàn fēng shàn"},{"category":"家・暮らし・生活用品","jp":"冷蔵庫","zh":"冰箱","py":"bīng xiāng"},{"category":"家・暮らし・生活用品","jp":"洗濯機","zh":"洗衣机","py":"xǐ yī jī"},{"category":"家・暮らし・生活用品","jp":"電子レンジ","zh":"微波炉","py":"wēi bō lú"},{"category":"家・暮らし・生活用品","jp":"炊飯器","zh":"电饭煲","py":"diàn fàn bāo"},{"category":"家・暮らし・生活用品","jp":"掃除機","zh":"吸尘器","py":"xī chén qì"},{"category":"家・暮らし・生活用品","jp":"テレビ","zh":"电视机","py":"diàn shì jī"},{"category":"家・暮らし・生活用品","jp":"パソコン","zh":"电脑","py":"diàn nǎo"},{"category":"家・暮らし・生活用品","jp":"スマートフォン","zh":"智能手机","py":"zhì néng shǒu jī"},{"category":"家・暮らし・生活用品","jp":"充電器","zh":"充电器","py":"chōng diàn qì"},{"category":"家・暮らし・生活用品","jp":"イヤホン","zh":"耳机","py":"ěr jī"},{"category":"家・暮らし・生活用品","jp":"マウス","zh":"鼠标","py":"shǔ biāo"},{"category":"家・暮らし・生活用品","jp":"キーボード","zh":"键盘","py":"jiàn pán"},{"category":"家・暮らし・生活用品","jp":"鍵","zh":"钥匙","py":"yào shi"},{"category":"家・暮らし・生活用品","jp":"財布","zh":"钱包","py":"qián bāo"},{"category":"家・暮らし・生活用品","jp":"カバン","zh":"包","py":"bāo"},{"category":"家・暮らし・生活用品","jp":"傘","zh":"雨伞","py":"yǔ sǎn"},{"category":"家・暮らし・生活用品","jp":"時計","zh":"手表","py":"shǒu biǎo"},{"category":"家・暮らし・生活用品","jp":"眼鏡","zh":"眼镜","py":"yǎn jìng"},{"category":"家・暮らし・生活用品","jp":"帽子","zh":"帽子","py":"mào zi"},{"category":"家・暮らし・生活用品","jp":"服","zh":"衣服","py":"yī fu"},{"category":"家・暮らし・生活用品","jp":"シャツ","zh":"衬衫","py":"chèn shān"},{"category":"家・暮らし・生活用品","jp":"Tシャツ","zh":"T恤","py":"T xù"},{"category":"家・暮らし・生活用品","jp":"ズボン","zh":"裤子","py":"kù zi"},{"category":"家・暮らし・生活用品","jp":"スカート","zh":"裙子","py":"qún zi"},{"category":"家・暮らし・生活用品","jp":"コート","zh":"外套","py":"wài tào"},{"category":"家・暮らし・生活用品","jp":"セーター","zh":"毛衣","py":"máo yī"},{"category":"家・暮らし・生活用品","jp":"靴","zh":"鞋子","py":"xié zi"},{"category":"家・暮らし・生活用品","jp":"靴下","zh":"袜子","py":"wà zi"},{"category":"家・暮らし・生活用品","jp":"タオル","zh":"毛巾","py":"máo jīn"},{"category":"家・暮らし・生活用品","jp":"歯ブラシ","zh":"牙刷","py":"yá shuā"},{"category":"家・暮らし・生活用品","jp":"歯磨き粉","zh":"牙膏","py":"yá gāo"},{"category":"家・暮らし・生活用品","jp":"石鹸","zh":"肥皂","py":"féi zào"},{"category":"家・暮らし・生活用品","jp":"シャンプー","zh":"洗发水","py":"xǐ fà shuǐ"},{"category":"家・暮らし・生活用品","jp":"ティッシュ","zh":"纸巾","py":"zhǐ jīn"},{"category":"家・暮らし・生活用品","jp":"トイレットペーパー","zh":"卫生纸","py":"wèi shēng zhǐ"},{"category":"家・暮らし・生活用品","jp":"ゴミ箱","zh":"垃圾桶","py":"lā jī tǒng"},{"category":"家・暮らし・生活用品","jp":"ゴミを捨てる","zh":"扔垃圾","py":"rēng lā jī"},{"category":"家・暮らし・生活用品","jp":"コップ","zh":"杯子","py":"bēi zi"},{"category":"家・暮らし・生活用品","jp":"お皿","zh":"盘子","py":"pán zi"},{"category":"家・暮らし・生活用品","jp":"お茶碗","zh":"碗","py":"wǎn"},{"category":"家・暮らし・生活用品","jp":"お箸","zh":"筷子","py":"kuài zi"},{"category":"家・暮らし・生活用品","jp":"スプーン","zh":"勺子","py":"sháo zi"},{"category":"家・暮らし・生活用品","jp":"フォーク","zh":"叉子","py":"chā zi"},{"category":"家・暮らし・生活用品","jp":"ナイフ","zh":"刀","py":"dāo"},{"category":"家・暮らし・生活用品","jp":"鍋","zh":"锅","py":"guō"},{"category":"家・暮らし・生活用品","jp":"やかん","zh":"水壶","py":"shuǐ hú"},{"category":"家・暮らし・生活用品","jp":"布団","zh":"被子","py":"bèi zi"},{"category":"家・暮らし・生活用品","jp":"枕","zh":"枕头","py":"zhěn tou"},{"category":"家・暮らし・生活用品","jp":"シーツ","zh":"床单","py":"chuáng dān"},{"category":"家・暮らし・生活用品","jp":"カーテン","zh":"窗帘","py":"chuāng lián"},{"category":"家・暮らし・生活用品","jp":"絨毯／カーペット","zh":"地毯","py":"dì tǎn"},{"category":"家・暮らし・生活用品","jp":"家賃","zh":"房租","py":"fáng zū"},{"category":"家・暮らし・生活用品","jp":"水道代","zh":"水费","py":"shuǐ fèi"},{"category":"家・暮らし・生活用品","jp":"電気代","zh":"电费","py":"diàn fèi"},{"category":"家・暮らし・生活用品","jp":"ガス代","zh":"燃气费","py":"rán qì fèi"},{"category":"家・暮らし・生活用品","jp":"引っ越しする","zh":"搬家","py":"bān jiā"},{"category":"家・暮らし・生活用品","jp":"マンション","zh":"公寓","py":"gōng yù"},{"category":"家・暮らし・生活用品","jp":"一戸建て","zh":"独栋房子","py":"dú dòng fáng zi"},{"category":"家・暮らし・生活用品","jp":"近所","zh":"附近","py":"fù jìn"},{"category":"家・暮らし・生活用品","jp":"電気をつける","zh":"开灯","py":"kāi dēng"},{"category":"家・暮らし・生活用品","jp":"電気を消す","zh":"关灯","py":"guān dēng"},{"category":"家・暮らし・生活用品","jp":"エアコンをつける","zh":"开空调","py":"kāi kōng tiáo"},{"category":"家・暮らし・生活用品","jp":"鍵をかける","zh":"锁门","py":"suǒ mén"},{"category":"家・暮らし・生活用品","jp":"窓を開ける","zh":"开窗","py":"kāi chuāng"},{"category":"家・暮らし・生活用品","jp":"片付ける","zh":"整理","py":"zhěng lǐ"},{"category":"家・暮らし・生活用品","jp":"修理する","zh":"修理","py":"xiū lǐ"},{"category":"家・暮らし・生活用品","jp":"壊れている","zh":"坏了","py":"huài le"},{"category":"家・暮らし・生活用品","jp":"電池","zh":"电池","py":"diàn chí"},{"category":"家・暮らし・生活用品","jp":"コンセント","zh":"插座","py":"chā zuò"},{"category":"家・暮らし・生活用品","jp":"スイッチ","zh":"开关","py":"kāi guān"},{"category":"家・暮らし・生活用品","jp":"お湯","zh":"热水","py":"rè shuǐ"},{"category":"家・暮らし・生活用品","jp":"冷水","zh":"冷水","py":"lěng shuǐ"},{"category":"家・暮らし・生活用品","jp":"洗剤","zh":"洗衣液","py":"xǐ yī yè"},{"category":"家・暮らし・生活用品","jp":"ハンガー","zh":"衣架","py":"yī jià"},{"category":"家・暮らし・生活用品","jp":"洗濯物を干す","zh":"晾衣服","py":"liàng yī fu"},{"category":"家・暮らし・生活用品","jp":"アイロンをかける","zh":"熨衣服","py":"yùn yī fu"},{"category":"実践会話・おしゃべりフレーズ","jp":"私の苗字は寺岡です","zh":"我姓寺冈","py":"wǒ xìng sì gāng"},{"category":"実践会話・おしゃべりフレーズ","jp":"毎日オンラインで勉強しています","zh":"我每天在网上学习","py":"wǒ měi tiān zài wǎng shàng xué xí"},{"category":"実践会話・おしゃべりフレーズ","jp":"どこで中国語を勉強していますか？","zh":"你在哪里学中文？","py":"nǐ zài nǎ lǐ xué zhōng wén?"},{"category":"実践会話・おしゃべりフレーズ","jp":"お名前を聞いてもいいですか？","zh":"请问您贵姓？","py":"qǐng wèn nín guì xìng?"},{"category":"実践会話・おしゃべりフレーズ","jp":"中国へ行ったことがありますか？","zh":"你去过中国吗？","py":"nǐ qù guo zhōng guó ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"はい、何度か行ったことがあります","zh":"是的，我去过好几次","py":"shì de, wǒ qù guo hǎo jǐ cì"},{"category":"実践会話・おしゃべりフレーズ","jp":"まだ行ったことがありません","zh":"我还没去过","py":"wǒ hái méi qù guo"},{"category":"実践会話・おしゃべりフレーズ","jp":"ぜひ中国へ遊びに来てください","zh":"欢迎你来中国玩","py":"huān yíng nǐ lái zhōng guó wán"},{"category":"実践会話・おしゃべりフレーズ","jp":"日本へ来たことはありますか？","zh":"你来过日本吗？","py":"nǐ lái guo rì běn ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"熊本へ来たことはありますか？","zh":"你来过熊本吗？","py":"nǐ lái guo xióng běn ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"熊本は温泉がとても有名です","zh":"熊本的温泉非常有名","py":"xióng běn de wēn quán fēi cháng yǒu míng"},{"category":"実践会話・おしゃべりフレーズ","jp":"阿蘇山はとてもきれいです","zh":"阿苏山非常漂亮","py":"ā sū shān fēi cháng piào liang"},{"category":"実践会話・おしゃべりフレーズ","jp":"一緒に餃子を作りましょう","zh":"我们一起包饺子吧","py":"wǒ men yì qǐ bāo jiǎo zi ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"中国の歌を歌うのが好きです","zh":"我喜欢唱中文歌","py":"wǒ xǐ huan chàng zhōng wén gē"},{"category":"実践会話・おしゃべりフレーズ","jp":"『茉莉花』を歌えますか？","zh":"你会唱《茉莉花》吗？","py":"nǐ huì chàng 《mò lì huā》 ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"この映画はとても感動的です","zh":"这部电影非常感人","py":"zhè bù diàn yǐng fēi cháng gǎn rén"},{"category":"実践会話・おしゃべりフレーズ","jp":"週末は何をする予定ですか？","zh":"周末你打算做什么？","py":"zhōu mò nǐ dǎ suàn zuò shén me?"},{"category":"実践会話・おしゃべりフレーズ","jp":"家でゆっくり休むつもりです","zh":"我打算在家好好休息","py":"wǒ dǎ suàn zài jiā hǎo hǎo xiū xi"},{"category":"実践会話・おしゃべりフレーズ","jp":"友達と食事に行く予定です","zh":"我打算和朋友去吃饭","py":"wǒ dǎ suàn hé péng you qù chī fàn"},{"category":"実践会話・おしゃべりフレーズ","jp":"何かお手伝いできることはありますか？","zh":"有什么我可以帮忙的吗？","py":"yǒu shén me wǒ kě yǐ bāng máng de ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"本当に助かりました","zh":"真的帮了大忙了","py":"zhēn de bāng le dà máng le"},{"category":"実践会話・おしゃべりフレーズ","jp":"お気遣いありがとうございます","zh":"谢谢你的关心","py":"xiè xie nǐ de guān xīn"},{"category":"実践会話・おしゃべりフレーズ","jp":"無理しないでくださいね","zh":"请不要太勉强自己","py":"qǐng bú yào tài miǎn qiǎng zì jǐ"},{"category":"実践会話・おしゃべりフレーズ","jp":"体に気をつけてください","zh":"请保重身体","py":"qǐng bǎo zhòng shēn tǐ"},{"category":"実践会話・おしゃべりフレーズ","jp":"またいつか会いましょう","zh":"希望以后还能再见","py":"xī wàng yǐ hòu hái néng zài jiàn"},{"category":"実践会話・おしゃべりフレーズ","jp":"今日はとても楽しかったです","zh":"今天我非常开心","py":"jīn tiān wǒ fēi cháng kāi xīn"},{"category":"実践会話・おしゃべりフレーズ","jp":"素晴らしい時間をありがとうございました","zh":"谢谢你带给我这么美好的时光","py":"xiè xie nǐ dài gěi wǒ zhè me měi hǎo de shí guāng"},{"category":"実践会話・おしゃべりフレーズ","jp":"どうやってここに来ましたか？","zh":"你怎么来这里的？","py":"nǐ zěn me lái zhè lǐ de?"},{"category":"実践会話・おしゃべりフレーズ","jp":"バスで来ました","zh":"我是坐公交车来的","py":"wǒ shì zuò gōng jiāo chē lái de"},{"category":"実践会話・おしゃべりフレーズ","jp":"新幹線で来ました","zh":"我是坐高铁来的","py":"wǒ shì zuò gāo tiě lái de"},{"category":"実践会話・おしゃべりフレーズ","jp":"家からここまでどのくらいかかりますか？","zh":"从家到这里需要多长时间？","py":"cóng jiā dào zhè lǐ xū yào duō cháng shí jiān?"},{"category":"実践会話・おしゃべりフレーズ","jp":"だいたい30分かかります","zh":"大概需要三十分钟","py":"dà gài xū yào sān shí fēn zhōng"},{"category":"実践会話・おしゃべりフレーズ","jp":"中国語の発音は難しいですが面白いです","zh":"中文发音虽然难，但是很有趣","py":"zhōng wén fā yīn suī rán nán, dàn shì hěn yǒu qù"},{"category":"実践会話・おしゃべりフレーズ","jp":"毎日少しずつ練習しています","zh":"我每天都在一点一点地练习","py":"wǒ měi tiān dōu zài yì diǎn yì diǎn de liàn xí"},{"category":"実践会話・おしゃべりフレーズ","jp":"継続は力なり","zh":"坚持就是胜利","py":"jiān chí jiù shì shèng lì"},{"category":"実践会話・おしゃべりフレーズ","jp":"一歩ずつ前に進みましょう","zh":"让我们一步一步往前走吧","py":"ràng wǒ men yí bù yí bù wǎng qián zǒu ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"あなたの意見に賛成です","zh":"我同意你的意见","py":"wǒ tóng yì nǐ de yì jiàn"},{"category":"実践会話・おしゃべりフレーズ","jp":"ちょっと考えさせてください","zh":"让我想一想","py":"ràng wǒ xiǎng yì xiǎng"},{"category":"実践会話・おしゃべりフレーズ","jp":"いい考えですね","zh":"这是个好主意","py":"zhè shì ge hǎo zhǔ yi"},{"category":"実践会話・おしゃべりフレーズ","jp":"問題解決しました","zh":"问题解决了","py":"wèn tí jiě jué le"},{"category":"実践会話・おしゃべりフレーズ","jp":"もう遅いので、そろそろ帰ります","zh":"时间不早了，我该回去了","py":"shí jiān bù zǎo le, wǒ gāi huí qù le"},{"category":"実践会話・おしゃべりフレーズ","jp":"お送りしましょうか？","zh":"我送你吧？","py":"wǒ sòng nǐ ba?"},{"category":"実践会話・おしゃべりフレーズ","jp":"大丈夫です、自分で帰れます","zh":"不用了，我自己能回去","py":"bú yòng le, wǒ zì jǐ néng huí qù"},{"category":"実践会話・おしゃべりフレーズ","jp":"着いたら連絡してください","zh":"到了请给我发个消息","py":"dào le qǐng gěi wǒ fā gè xiāo xi"},{"category":"実践会話・おしゃべりフレーズ","jp":"了解です、着いたら連絡します","zh":"好的，到了告诉你","py":"hǎo de, dào le gào su nǐ"},{"category":"実践会話・おしゃべりフレーズ","jp":"今日何を食べたいですか？","zh":"今天你想吃什么？","py":"jīn tiān nǐ xiǎng chī shén me?"},{"category":"実践会話・おしゃべりフレーズ","jp":"何でもいいですよ","zh":"随便，什么都可以","py":"suí biàn, shén me dōu kě yǐ"},{"category":"実践会話・おしゃべりフレーズ","jp":"辛いものは食べられますか？","zh":"你能吃辣吗？","py":"nǐ néng chī là ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"少しなら食べられます","zh":"能吃一点儿","py":"néng chī yì diǎnr"},{"category":"実践会話・おしゃべりフレーズ","jp":"辛いものは苦手です","zh":"我不能吃辣","py":"wǒ bù néng chī là"},{"category":"実践会話・おしゃべりフレーズ","jp":"この料理はとても香りがいいです","zh":"这道菜非常香","py":"zhè dào cài fēi cháng xiāng"},{"category":"実践会話・おしゃべりフレーズ","jp":"作り方を教えてもらえますか？","zh":"可以教我怎么做吗？","py":"kě yǐ jiāo wǒ zěn me zuò ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"もちろん、簡単ですよ","zh":"当然可以，很简单的","py":"dāng rán kě yǐ, hěn jiǎn dān de"},{"category":"実践会話・おしゃべりフレーズ","jp":"写真を撮ってもいいですか？","zh":"我可以拍照吗？","py":"wǒ kě yǐ pāi zhào ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"はい、どうぞ","zh":"可以，请拍吧","py":"kě yǐ, qǐng pāi ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"一緒に写真を撮りましょう","zh":"我们一起拍张照吧","py":"wǒ men yì qǐ pāi zhāng zhào ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"1、2、3、チーズ！","zh":"一、二、三，茄子！","py":"yī, èr, sān, qié zi!"},{"category":"実践会話・おしゃべりフレーズ","jp":"すごくよく撮れていますね","zh":"拍得真好啊","py":"pāi de zhēn hǎo a"},{"category":"実践会話・おしゃべりフレーズ","jp":"後で写真を送りますね","zh":"待会儿我把照片发给你","py":"dāi huìr wǒ bǎ zhào piàn fā gěi nǐ"},{"category":"実践会話・おしゃべりフレーズ","jp":"楽しみにしています","zh":"我很期待","py":"wǒ hěn qī dài"},{"category":"実践会話・おしゃべりフレーズ","jp":"今日は何日ですか？","zh":"今天是几号？","py":"jīn tiān shì jǐ hào?"},{"category":"実践会話・おしゃべりフレーズ","jp":"あなたの誕生日はいつですか？","zh":"你的生日是几月几号？","py":"nǐ de shēng rì shì jǐ yuè jǐ hào?"},{"category":"実践会話・おしゃべりフレーズ","jp":"何時に起きますか？","zh":"你几点起床？","py":"nǐ jǐ diǎn qǐ chuáng?"},{"category":"実践会話・おしゃべりフレーズ","jp":"毎朝6時に起きます","zh":"我每天早上六点起床","py":"wǒ měi tiān zǎo shang liù diǎn qǐ chuáng"},{"category":"実践会話・おしゃべりフレーズ","jp":"何時に寝ますか？","zh":"你几点睡觉？","py":"nǐ jǐ diǎn shuì jiào?"},{"category":"実践会話・おしゃべりフレーズ","jp":"夜11時に寝ます","zh":"我晚上十一点睡觉","py":"wǒ wǎn shang shí yī diǎn shuì jiào"},{"category":"実践会話・おしゃべりフレーズ","jp":"よく運動しますか？","zh":"你经常运动吗？","py":"nǐ jīng cháng yùn dòng ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"毎日散歩しています","zh":"我每天都散步","py":"wǒ měi tiān dōu sàn bù"},{"category":"実践会話・おしゃべりフレーズ","jp":"健康が一番大切です","zh":"健康是最重要的","py":"jiàn kāng shì zuì zhòng yào de"},{"category":"実践会話・おしゃべりフレーズ","jp":"その言葉に全く同感です","zh":"我完全同意这句话","py":"wǒ wán quán tóng yì zhè jù huà"},{"category":"実践会話・おしゃべりフレーズ","jp":"言葉が通じなくても心は通じます","zh":"虽然语言不通，但心是相通的","py":"suī rán yǔ yán bù tōng, dàn xīn shì xiāng tōng de"},{"category":"実践会話・おしゃべりフレーズ","jp":"お互いの文化を尊重しましょう","zh":"让我们互相尊重彼此的文化","py":"ràng wǒ men hù xiāng zūn zhòng bǐ cǐ de wén huà"},{"category":"実践会話・おしゃべりフレーズ","jp":"中国の友人がたくさんできました","zh":"我交了很多中国朋友","py":"wǒ jiāo le hěn duō zhōng guó péng you"},{"category":"実践会話・おしゃべりフレーズ","jp":"これからも交流を続けたいです","zh":"今后我也想继续交流","py":"jīn hòu wǒ yě xiǎng jì xù jiāo liú"},{"category":"実践会話・おしゃべりフレーズ","jp":"何か新しいニュースはありますか？","zh":"有什么新消息吗？","py":"yǒu shén me xīn xiāo xi ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"特に変わりありません","zh":"没什么特别的变化","py":"méi shén me tè bié de biàn huà"},{"category":"実践会話・おしゃべりフレーズ","jp":"相変わらず元気です","zh":"还是一如既往地精神","py":"hái shì yì rú jì wǎng de jīng shén"},{"category":"実践会話・おしゃべりフレーズ","jp":"それは何よりです","zh":"那再好不过了","py":"nà zài hǎo bú guò le"},{"category":"実践会話・おしゃべりフレーズ","jp":"お時間がある時にまたお茶しましょう","zh":"有空的时候我们再一起喝茶吧","py":"yǒu kòng de shí hou wǒ men zài yì qǐ hē chá ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"喜んで！","zh":"求之不得！","py":"qiú zhī bù dé!"},{"category":"実践会話・おしゃべりフレーズ","jp":"声に出して読んでみましょう","zh":"让我们大声朗读吧","py":"ràng wǒ men dà shēng lǎng dú ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"意味はわかりましたか？","zh":"意思明白了吗？","py":"yì si míng bai le ma?"},{"category":"実践会話・おしゃべりフレーズ","jp":"はい、よくわかりました","zh":"是的，非常明白了","py":"shì de, fēi cháng míng bai le"},{"category":"実践会話・おしゃべりフレーズ","jp":"質問があればいつでも聞いてください","zh":"有问题请随时问我","py":"yǒu wèn tí qǐng suí shí wèn wǒ"},{"category":"実践会話・おしゃべりフレーズ","jp":"丁寧な説明ありがとうございます","zh":"谢谢你耐心的解释","py":"xiè xie nǐ nài xīn de jiě shì"},{"category":"実践会話・おしゃべりフレーズ","jp":"発音がとてもきれいですね","zh":"你的发音真标准","py":"nǐ de fā yīn zhēn biāo zhǔn"},{"category":"実践会話・おしゃべりフレーズ","jp":"褒めてくれてありがとう","zh":"谢谢你的夸奖","py":"xiè xie nǐ de kuā jiǎng"},{"category":"実践会話・おしゃべりフレーズ","jp":"もっと上手に話せるようになりたいです","zh":"我想说得更好","py":"wǒ xiǎng shuō de gèng hǎo"},{"category":"実践会話・おしゃべりフレーズ","jp":"毎日練習すれば必ず話せるようになります","zh":"只要每天练习，一定能说好的","py":"zhǐ yào měi tiān liàn xí, yí dìng néng shuō hǎo de"},{"category":"実践会話・おしゃべりフレーズ","jp":"勇気を出して話してみましょう","zh":"鼓起勇气试着说吧","py":"gǔ qǐ yǒng qì shì zhe shuō ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"間違えても大丈夫です","zh":"说错了也没关系","py":"shuō cuò le yě méi guān xi"},{"category":"実践会話・おしゃべりフレーズ","jp":"失敗は成功のもと","zh":"失败是成功之母","py":"shī bài shì chéng gōng zhī mǔ"},{"category":"実践会話・おしゃべりフレーズ","jp":"今日のレッスンはここまでです","zh":"今天的课就到这里","py":"jīn tiān de kè jiù dào zhè lǐ"},{"category":"実践会話・おしゃべりフレーズ","jp":"次のレッスンも楽しみにしています","zh":"期待下次的课程","py":"qī dài xià cì de kè chéng"},{"category":"実践会話・おしゃべりフレーズ","jp":"先生、ありがとうございました","zh":"谢谢老师","py":"xiè xie lǎo shī"},{"category":"実践会話・おしゃべりフレーズ","jp":"良い週末をお過ごしください","zh":"祝你周末愉快","py":"zhù nǐ zhōu mò yú kuài"},{"category":"実践会話・おしゃべりフレーズ","jp":"こちらこそ、良い週末を","zh":"彼此彼此，周末愉快","py":"bǐ cǐ bǐ cǐ, zhōu mò yú kuài"},{"category":"実践会話・おしゃべりフレーズ","jp":"お互いに頑張りましょう","zh":"让我们一起加油吧","py":"ràng wǒ men yì qǐ jiā yóu ba"},{"category":"実践会話・おしゃべりフレーズ","jp":"平和が一番大切です","zh":"和平是最珍贵的","py":"hé píng shì zuì zhēn guì de"},{"category":"実践会話・おしゃべりフレーズ","jp":"また近いうちにお会いしましょう","zh":"希望很快能再见到你","py":"xī wàng hěn kuài néng zài jiàn dào nǐ"},{"category":"一問一答","jp":"142：人と交流するのが好きですか？","zh":"你喜欢社交吗？","py":"nǐ xǐ huan shè jiāo ma?"},{"category":"一問一答","jp":"142‐A ： はい、好きです。私は今、日中友好かたらんかいというボランティアに参加しています。このサークルを通して、たくさんの友達ができました。","zh":"是的，我很喜欢。我现在参加了一个名为“日中友好かたらんかい”的志愿者活动。通过这个团体，我结识了许多朋友。","py":"shì de, wǒ hěn xǐ huan. wǒ xiàn zài cān jiā le yì ge míng wèi “rì zhōng yǒu hǎo tán tán huì” de zhì yuàn zhě huó dòng. tōng guo zhè ge tuán tǐ, wǒ jié shi le xǔ duō péng you."},{"category":"一問一答","jp":"あなたが行った一番遠いところはどこですか？","zh":"你去过的最远的地方是哪里？","py":"nǐ qù guo de zuì yuǎn de dì fang shì nǎ lǐ?"},{"category":"一問一答","jp":"143-A : 私が行ったことのある一番遠いところは、中国のハルピンです。","zh":"我去过的最远的地方是中国哈尔滨。","py":"wǒ qù guo de zuì yuǎn de dì fang shì zhōng guó hā ěr bīn."},{"category":"一問一答","jp":"144 : あなたはどんなアレルギーがありますか？","zh":"你对什么东西过敏吗？","py":"nǐ duì shén me dōng xi guo mǐn ma?"},{"category":"一問一答","jp":"144⁻A　私は、花粉にアレルギーがあります。しかし、食べ物にはアレルギーがないので、食べたいものは何でも食べられます。","zh":"我对花粉过敏，可是对食物不过敏。所以想吃的东西都可以吃。","py":"wǒ duì huā fěn guo mǐn, kě shì duì shí wù bù guo mǐn. suǒ yǐ xiǎng chī de dōng xi dōu kě yǐ chī."},{"category":"一問一答","jp":"145：あなたはどこの国の文化に興味がありますか？","zh":"你对哪个国家文化感兴趣？","py":"nǐ duì nǎ ge guó jiā wén huà gǎn xìng qù?"},{"category":"一問一答","jp":"145‐A：私は中国の文化に興味があります。","zh":"我对中国文化感兴趣。","py":"wǒ duì zhōng guó wén huà gǎn xìng qù."},{"category":"一問一答","jp":"146：あなたが買ったもっとも高いものは何ですか？","zh":"你买过最贵的东西是什么？","py":"nǐ mǎi guo zuì guì de dōng xi shì shén me?"},{"category":"一問一答","jp":"147 ‘ これまで買ったものの中で、一番高かったものは何ですか？","zh":"你买过最贵的东西是什么？","py":"nǐ mǎi guo zuì guì de dōng xi shì shén me?"},{"category":"一問一答","jp":"147-A : 私が買った品物のうち一番高いものは家です。","zh":"我买过的最贵的东西是房子。","py":"wǒ mǎi guo de zuì guì de dōng xi shì fáng zi."},{"category":"一問一答","jp":"148：あなたはよくカラオケに行って歌いますか？","zh":"你经常去唱卡拉OK吗？","py":"nǐ jīng cháng qù chàng kǎ lā OK ma?"},{"category":"一問一答","jp":"152：あなたは、ジェットコースターに乗るのが怖いですか？","zh":"你害怕坐过山车吗？","py":"nǐ hài pà zuò guo shān chē ma?"},{"category":"一問一答","jp":"152‐A：はい、とても怖いです。","zh":"是的，非常可怕。","py":"shì de, fēi cháng kě pà."},{"category":"一問一答","jp":"153：外国語を学ぶ最大のメリットは何だと思いますか？","zh":"你觉得学外语最大的好处是什么？","py":"nǐ jué de xué wài yǔ zuì dà de hǎo chǔ shì shén me?"},{"category":"一問一答","jp":"153-A：私は外国語を学ぶ最大のメリットは外国の文化を理解することだと思います。","zh":"我觉得学习外语最大的好处是能够了解外国文化。","py":"wǒ jué de xué xí wài yǔ zuì dà de hǎo chǔ shì néng gòu le jiě wài guó wén huà."},{"category":"一問一答","jp":"154：カード払いと現金払い、どちらの方がいいですか？","zh":"你更愿意刷卡还是使用现金支付？","py":"nǐ gèng yuàn yì shuā kǎ hái shi shǐ yòng xiàn jīn zhī fù?"},{"category":"一問一答","jp":"154‐A：私はよくカード払いを使います。","zh":"我经常使用刷卡支付。","py":"wǒ jīng cháng shǐ yòng shuā kǎ zhī fù."},{"category":"一問一答","jp":"155：健康に良い習慣には、どのようなものがありますか？","zh":"你有哪些健康的好习惯？","py":"nǐ yǒu nǎ xiē jiàn kāng de hǎo xí guàn?"},{"category":"一問一答","jp":"155‐A：私は、毎日散歩に行きます。早寝早起きをします。","zh":"我每天去散步。我早睡早起","py":"wǒ měi tiān qù sàn bù. wǒ zǎo shuì zǎo qǐ"},{"category":"一問一答","jp":"156：あなたはよく家族とコミュニケーションをとっていますか？","zh":"你经常和家人沟通交流吗？","py":"nǐ jīng cháng hé jiā rén gōu tōng jiāo liú ma?"},{"category":"一問一答","jp":"156‐A：いいえ、最近はあまりコミュニケーションをとっていません。","zh":"不，最近我们没怎么交流。","py":"bù, zuì jìn wǒ men méi zěn me jiāo liú."},{"category":"一問一答","jp":"157：あなたは友人から見て、どんな人ですか？","zh":"你在朋友眼中是怎样的人？","py":"nǐ zài péng you yǎn zhōng shì zěn yàng de rén?"},{"category":"一問一答","jp":"157‐A： 分かりません。普段LINEでやり取りはしていますが、彼らの目には私がどんな人間として映っているのでしょうか。","zh":"我不知道。我经常用LINE跟他们交流，可是在他们眼中是怎么样的人。","py":"wǒ bù zhī dào. wǒ jīng cháng yòng LINE gēn tā men jiāo liú, kě shì zài tā men yǎn zhōng shì zěn me yàng de rén."},{"category":"一問一答","jp":"158：ご自宅では、どのくらいの頻度で大掃除をされますか？","zh":"您家里多久做一次大扫除？","py":"nín jiā lǐ duō jiǔ zuò yì cì dà sǎo chú?"},{"category":"一問一答","jp":"158：私は一年に一回だけ大掃除をします。しかし、今年は、体調不良のため、たぶんできないと思います。","zh":"我一年只进行一次大扫除。不过，今年因为身体不适，恐怕没法做了。","py":"wǒ yì nián zhǐ jìn xíng yì cì dà sǎo chú. bù guo, jīn nián yīn wèi shēn tǐ bù shì, kǒng pà méi fǎ zuò le."},{"category":"一問一答","jp":"159：毎日、だいたいどれくらいお金を使いますか？","zh":"你每天大概花多少钱？","py":"nǐ měi tiān dà gài huā duō shao qián?"},{"category":"一問一答","jp":"159‐A：昼食代に500円使います。あとは、必要なものを買うときぐらいで、ほとんど使いません。","zh":"午餐花500日元。除此之外，基本只有在购买必需品时才会花钱，平时几乎不怎么花钱。","py":"wǔ cān huā 500 rì yuán. chú cǐ zhī wài, jī běn zhǐ yǒu zài gòu mǎi bì xū pǐn shí cái huì huā qián, píng shí jǐ 乎 bù zěn me huā qián."},{"category":"一問一答","jp":"160：あなたは一着の服をどのくらい着ますか？","zh":"你一件衣服穿多久？","py":"nǐ yì jiàn yī fu kě yě chuān duō jiǔ?"},{"category":"一問一答","jp":"160-A：気に入った服は、三～四年きます。","zh":"喜欢的衣服，我会穿三四年。","py":"xǐ huan de yī fu, wǒ huì chuān sān sì nián."},{"category":"一問一答","jp":"161：今、一人暮らしですか？","zh":"你现在是一个人住吗？","py":"nǐ xiàn zài shì yí ge rén zhù ma?"},{"category":"一問一答","jp":"161-A：いいえ、一人暮らしではありません。妻と娘と娘の旦那さんと、孫の5人暮らしです。","zh":"不，我不是一个人住。我和妻子、女儿、女婿以及孙辈，一共五个人住在一起。","py":"bù, wǒ bú shì yí ge rén zhù. wǒ hé qī zi, nǚ ér, nǚ 婿 yǐ jí sūn 辈, yì gòng wǔ ge rén zhù zài yì qǐ."},{"category":"一問一答","jp":"162：英語と中国語、どちらが難しいと思いますか？","zh":"你觉得英语和汉语哪个很难？","py":"nǐ jué de yīng yǔ hé hàn yǔ nǎ ge hěn nán?"},{"category":"一問一答","jp":"162-A：私にとっては中国語です。とくに、声調や発音が難しいです。","zh":"对我来说是中文。特别是声调和发音，很难。","py":"duì wǒ lái shuō shì zhōng wén. tè bié shì shēng diào hé fā yīn, hěn nán."},{"category":"一問一答","jp":"163 ‘よく図書館に行きますか？","zh":"你经常去图书馆吗？","py":"nǐ jīng cháng qù tú shū guǎn ma?"},{"category":"一問一答","jp":"163-A：いいえ、今はあまり行きません。以前は、週に1～2回行っていました。","zh":"不，现在不太去了。以前每周会去一两次。","py":"bù, xiàn zài bù tài qù le. yǐ qián měi zhōu huì qù yì liǎng cì."},{"category":"一問一答","jp":"164：コンビニに行くときは、いつも何を買いますか？","zh":"你去便利店的时候都会买些什么？","py":"nǐ qù biàn lì diàn de shí hou dōu huì mǎi xiē shén me?"},{"category":"一問一答","jp":"165：毎日お風呂に入りますか？","zh":"你会天天泡澡吗？","py":"nǐ huì tiān tiān pào zǎo ma?"},{"category":"一問一答","jp":"はい、毎日お風呂に入ります。","zh":"是的，我每天都泡澡。","py":"shì de, wǒ měi tiān dōu pào zǎo."},{"category":"一問一答","jp":"166·：悩みがあるとき、友達に打ち明けますか？","zh":"遇到烦恼时，你会向朋友倾诉吗？","py":"yù dào fán nǎo shí, nǐ huì xiàng péng you qīng su ma?"},{"category":"一問一答","jp":"167：一番嬉しかったことは何ですか？","zh":"你最开心的事是什么是？","py":"nǐ zuì kāi xīn de shì shì shén me shì?"},{"category":"一問一答","jp":"167-·A·‘私にとって一番嬉しいことは、家族の健康です。","zh":"我最开心的事是家人的健康。","py":"wǒ zuì kāi xīn de shì shì jiā rén de jiàn kāng."},{"category":"一問一答","jp":"168：あなたは、どこの地方の方言を話すことができますか？","zh":"你会说哪个地方的方言？","py":"nǐ huì shuō nǎ ge dì fang de fāng yán?"},{"category":"一問一答","jp":"168‐A：私は、日本の九州の熊本の方言は話せます。","zh":"我会说日本九州熊本地区的方言。","py":"wǒ huì shuō rì běn jiǔ zhōu xióng běn dì qū de fāng yán."},{"category":"一問一答","jp":"169：あなたの出身地はどこですか?","zh":"你的出生地在哪儿？","py":"Nǐ de chūshēng dì zài nǎ'er?"},{"category":"一問一答","jp":"170：·どれぐらいの間隔で掃除をしますか？","zh":"你多久打扫一次？","py":"Nǐ duōjiǔ dǎsǎo yīcì?"},{"category":"一問一答","jp":"170‐A：一週間に一回ぐらいの間隔で掃除をします。","zh":"大约每周打扫一次。","py":"Dàyuē měi zhōu dǎsǎo yīcì."},{"category":"一問一答","jp":"171：映画を見るとき、ポップコーンを食べますか？","zh":"你看电影的时候，吃爆米花吗？","py":"Nǐ kàn diànyǐng de shíhòu, chī bào mǐhuā ma?"},{"category":"一問一答","jp":"171-A：いいえ、私は、映画を見るとき、ポップコーンは食べません。","zh":"不，我看电影时不吃爆米花。","py":"Bù, wǒ kàn diànyǐng shí bù chī bào mǐhuā."},{"category":"一問一答","jp":"172：あなたは写真が好きですか？","zh":"你喜欢摄影吗？","py":"Nǐ xǐhuān shèyǐng ma?"},{"category":"一問一答","jp":"172-A：はい好きです。家族の写真を居間に飾っています。","zh":"是的，我很喜欢。我在客厅里摆放了家人的照片。","py":"Shì de, wǒ hěn xǐhuān. Wǒ zài kètīng lǐ bǎi fàngle jiārén de zhàopiàn."},{"category":"一問一答","jp":"173：中国語を学ぶ上で、難しい点は何だと思いますか？","zh":"你觉得学中文的难点是什么？","py":"Nǐ juédé xué zhōngwén de nándiǎn shì shénme?"},{"category":"一問一答","jp":"173-A：中国語を学ぶ上での難しさは、発音と文法だと思います。","zh":"我觉得学中文的难点是发音和语发。","py":"Wǒ juédé xué zhōngwén de nándiǎn shì fāyīn hé yǔfǎ."},{"category":"一問一答","jp":"174：毎日卵を食べますか？","zh":"你每天都会吃鸡蛋吗？","py":"Nǐ měitiān dūhuì chī jīdàn ma?"},{"category":"一問一答","jp":"174-A：はい、私は時々卵を食べます。","zh":"是的，我有时会吃鸡蛋。","py":"Shì de, wǒ yǒushí huì chī jīdàn."},{"category":"一問一答","jp":"175：おすすめの日本の観光スポットはありますか？","zh":"你有哪些推荐的日本景点？","py":"Nǐ yǒu nǎxiē tuījiàn de rìběn jǐngdiǎn?"},{"category":"一問一答","jp":"176：おすすめの日本料理はありますか？","zh":"你有哪些推荐的日本美食？","py":"Nǐ yǒu nǎxiē tuījiàn de rìběn měishí?"},{"category":"一問一答","jp":"176-A：おすすめの日本料理はありますか？","zh":"你有哪些推荐的日本美食？","py":"Nǐ yǒu nǎxiē tuījiàn de rìběn měishí?"},{"category":"一問一答","jp":"177：あなたの理想の職業は何ですか？","zh":"你理想的职业是什么？","py":"Nǐ lǐxiǎng de zhíyè shì shénme?"},{"category":"一問一答","jp":"177-A：私の理想の職業は小説家です。","zh":"我理想的职业是小说家。","py":"Wǒ lǐxiǎng de zhíyè shì xiǎoshuō jiā."},{"category":"一問一答","jp":"178·：食事の際、何か食べられないものはありますか？","zh":"吃饭的时候你有什么忌口吗？","py":"Wǒ lǐxiǎng de zhíyè shì xiǎoshuō jiā."},{"category":"一問一答","jp":"178-A：特に食べられないものはありません。何でも食べられます。","zh":"我没有忌口，什么都能吃。","py":"Wǒ méiyǒu jìkǒu, shénme dōu néng chī."},{"category":"一問一答","jp":"181：何か学習塾に通ったことはありますか？","zh":"你参加过什么补习班吗？","py":"Nǐ cānjiāguò shèn me bǔxí bān ma?"},{"category":"一問一答","jp":"181‐A：いいえ、私は学習塾には通ったことがありません。","zh":"不，我从未上过补习班。","py":"Bù, wǒ cóng wèi shàngguò bǔxí bān."},{"category":"一問一答","jp":"182：誰の歌を聴くのが一番好きですか？","zh":"你最喜欢听谁的歌？","py":"Nǐ zuì xǐhuān tīng shéi de gē?"},{"category":"一問一答","jp":"182：誰の歌を聴くのが一番好きですか？","zh":"你最喜欢听谁的歌？","py":"Nǐ zuì xǐhuān tīng shéi de gē?"},{"category":"一問一答","jp":"182-A：私は、テレサテンの「月亮代表我的心」が好きです。","zh":"我喜欢邓丽君的《月亮代表我的心》。","py":"Wǒ xǐhuān dènglìjūn de “yuèliàng dàibiǎo wǒ de xīn”.."},{"category":"一問一答","jp":"183：次はどこへ旅行する予定ですか？","zh":"你计划下一次去哪儿旅行？","py":"Nǐ jìhuà xià yīcì qù nǎ'er lǚxíng?"},{"category":"一問一答","jp":"183‐A：今年中は旅行の予定はありません。来年の2月、家族旅行を計画しています。","zh":"今年没有旅行计划。我正计划明年2月份进行一次家庭旅行。","py":"Jīnnián méiyǒu lǚxíng jìhuà. Wǒ zhèng jìhuà míngnián 2 yuèfèn jìnxíng yīcì jiātíng lǚxíng."},{"category":"一問一答","jp":"184：繁体字は読めますか？","zh":"你看得懂繁体字吗？","py":"Nǐ kàn dé dǒng fántǐ zì ma?"},{"category":"一問一答","jp":"184-A：繁体字少しわかります。日本の漢字に似ていますから","zh":"我稍微懂一点繁体字，因为它和日本的汉字很像。","py":"Wǒ shāowéi dǒng yīdiǎn fántǐ zì, yīnwèi tā hé rìběn de hànzì hěn xiàng."},{"category":"一問一答","jp":"185：広東語を少し話せますか？","zh":"你会说一点广东话吗？","py":"Nǐ huì shuō yīdiǎn guǎngdōng huà ma?"},{"category":"一問一答","jp":"185‐A：広東語は話せません。","zh":"我不会说广东话。","py":"Wǒ bù huì shuō guǎngdōng huà."},{"category":"一問一答","jp":"186： 中国の八大料理系をご存じですか？","zh":"你知道中国的八大菜系吗？","py":"Nǐ zhīdào zhōngguó de bādà càixì ma?"},{"category":"一問一答","jp":"186‐A：いいえ、知りません。","zh":"不，不知道。","py":"Bù, bù zhīdào."},{"category":"一問一答","jp":"187：家にパソコンは何台ありますか？","zh":"你家里有几台电脑？","py":"Nǐ jiā li yǒu jǐ tái diànnǎo?"},{"category":"一問一答","jp":"187-A：1台は仕事用で、もう1台は中国語の授業や個人的な趣味に使っています。","zh":"一台是工作用的，另一台是用于中文课以及我个人兴趣爱好的。","py":"Yī tái shì gōngzuò yòng de, lìng yī tái shì yòng yú zhōngwén kè yǐjí wǒ gèrén xìngqù àihào de."},{"category":"一問一答","jp":"188：一番よく買い物に行くのはどこですか？","zh":"你最喜欢去哪儿逛街？","py":"Nǐ zuì xǐhuān qù nǎ'er guàngjiē?"},{"category":"一問一答","jp":"188-A：一番よくデパートに買い物に行きます。","zh":"我最喜欢去百货商店逛街。","py":"Wǒ zuì xǐhuān qù bǎihuò shāngdiàn guàngjiē."},{"category":"一問一答","jp":"189：子どもの頃の夢は何でしたか？","zh":"你小时候的梦想是什么？","py":"Nǐ xiǎoshíhòu de mèngxiǎng shì shénme?"},{"category":"一問一答","jp":"189‐A：子どもの頃の夢は、昆虫博士になることでした。","zh":"我小时候的梦想是当一名昆虫博士。","py":"Wǒ xiǎoshíhòu de mèngxiǎng shì dāng yī míng kūnchóng bóshì."},{"category":"一問一答","jp":"190：これまで贈った中で、一番満足しているプレゼントは何ですか？","zh":"你送过最满意的礼物是什么？","py":"Nǐ sòngguò zuì mǎnyì de lǐwù shì shénme?"},{"category":"一問一答","jp":"190-A：私が贈った中で最も満足しているプレゼントは、家族に贈った家です。","zh":"我送过最满意的礼物是给家人的房子。","py":"Wǒ sòngguò zuì mǎnyì de lǐwù shì gěi jiārén de fángzǐ."},{"category":"一問一答","jp":"191：これまでにもらった中で、一番満足したプレゼントは何ですか？","zh":"你收到的最满意的礼物是什么？","py":"Nǐ shōu dào de zuì mǎnyì de lǐwù shì shénme?"},{"category":"一問一答","jp":"191-A：私がもらった中で、一番気に入っているプレゼントは昆虫図鑑です。","zh":"我收到的最满意的礼物是昆虫图鉴。","py":"Wǒ shōu dào de zuì mǎnyì de lǐwù shì kūnchóng tújiàn."},{"category":"一問一答","jp":"192：休みの日は、朝遅くまで寝ていますか？","zh":"休假的时候会睡懒觉吗？","py":"Xiūjià de shíhòu huì shuìlǎnjiào ma?"},{"category":"一問一答","jp":"192-A：若い頃は休日に遅くまで寝ていたものですが、今は働いていないのに、朝はとても早く目が覚めてしまいます。","zh":"年轻的时候休假会睡懒觉，现在不工作了，但是早上很早就醒了。","py":"Niánqīng de shíhòu xiūjià huì shuìlǎnjiào, xiànzài bù gōngzuòle, dànshì zǎoshang hěn zǎo jiù xǐngle."},{"category":"一問一答","jp":"193：どのくらいの頻度で両親に電話をかけますか？","zh":"你多久跟父母打一次电话？","py":"Nǐ duōjiǔ gēn fùmǔ dǎ yīcì diànhuà?"},{"category":"一問一答","jp":"193-A：残念ながら、両親は亡くなりました。だから電話をかけることができません。","zh":"很遗憾我的父母去世了。所以我无法打电话给他们。","py":"Hěn yíhàn, wǒ de fùmǔ yǐjīng qùshìle. Suǒyǐ wǒ wúfǎ dǎ diànhuà gěi tāmen."},{"category":"一問一答","jp":"194：誕生日はどのように祝いますか？","zh":"你是怎样庆祝生日的？","py":"Nǐ shì zěnyàng qìngzhù shēngrì de?"},{"category":"一問一答","jp":"194-A：家族が一緒に私の家に来て、バースデーソングを歌い、ケーキを食べました。","zh":"家人一起到我家来，唱生日歌，吃蛋糕。","py":"Jiārén yīqǐ dào wǒjiā lái, chàng shēngrì gē, chī dàngāo."},{"category":"一問一答","jp":"195：クリスマスは誰と過ごしますか？","zh":"圣诞节你和谁一起过？","py":"Shèngdàn jié nǐ hé shéi yīqǐguò?"},{"category":"一問一答","jp":"195-A：クリスマスは家族と一緒に過ごします。","zh":"圣诞节我跟家人一起过。","py":"Shèngdàn jié wǒ gēn jiārén yīqǐguò."},{"category":"一問一答","jp":"196：1日にどのくらいスマホを見ますか？","zh":"你一天看手机多长时间？","py":"Nǐ yītiān kàn shǒujī duō cháng shíjiān?"},{"category":"一問一答","jp":"196-A：最近は1日2時間見ています。ほとんどはパソコンで、スマホで見ることは少ないです。","zh":"最近我一天看两个小时。大部分时间在看电脑，手机看的少。","py":"Zuìjìn wǒ yītiān kàn liǎng gè xiǎoshí. Dà bùfèn shíjiān zài kàn diànnǎo, shǒujī kàn de shǎo."},{"category":"一問一答","jp":"197：中国のどのあたりに行ってみたいですか？","zh":"你想去中国哪个地方走走看看？","py":"Nǐ xiǎng qù zhōngguó nǎge dìfāng zǒu zǒu kàn kàn?"},{"category":"一問一答","jp":"197-A：中国の四川省に行ってみたいです。四川料理を食べたいですし、変臉（へんれん）も見てみたいからです。","zh":"我想去中国的四川省走走看看，因为我想吃四川菜，还想看变脸。","py":"Wǒ xiǎng qù zhōngguó de sìchuān shěng zǒu zǒu kàn kàn, yīnwèi wǒ xiǎng chī sìchuān cài, hái xiǎng kàn biànliǎn."},{"category":"一問一答","jp":"198：雪は好きですか？","zh":"你喜欢下雪吗？","py":"Nǐ xǐhuān xià xuě ma?"},{"category":"一問一答","jp":"198-A：私は雪が降るのがとても好きです。雪が降ると、孫と一緒に外へ遊びに行きます。","zh":"我很喜欢下雪，下雪的时候我跟孙子一起去外边玩儿。","py":"Wǒ hěn xǐhuān xià xuě, xià xuě de shíhòu wǒ gēn sūnzǐ yīqǐ qù wàibian wán er."},{"category":"一問一答","jp":"199：あなたの長所は何ですか？","zh":"你的优点是什么？","py":"Nǐ de yōudiǎn shì shénme?"},{"category":"一問一答","jp":"199-A：友人は、私の長所は行動力があることと、中国語の学習が好きであることだと言っています。","zh":"我朋友说我的优点是：行动力很强，还有喜欢学习汉语。","py":"Wǒ péngyǒu shuō wǒ de yōudiǎn shì: Xíng dònglì hěn qiáng, hái yǒu xǐhuān xuéxí hànyǔ."},{"category":"一問一答","jp":"200：スキーをしたことはありますか？","zh":"你滑过雪吗？","py":"Nǐ huáguò xuě ma?"}];
+</script>
+
+<script>
+const PINYIN_WORDS = {"你好": "nǐ hǎo", "早上好": "zǎo shang hǎo", "晚上好": "wǎn shang hǎo", "晚安": "wǎn ān", "再见": "zài jiàn", "明天见": "míng tiān jiàn", "好久不见": "hǎo jiǔ bú jiàn", "谢谢": "xiè xie", "不客气": "bú kè qi", "非常感谢": "fēi cháng gǎn xiè", "对不起": "duì bu qǐ", "没关系": "méi guān xi", "不好意思": "bù hǎo yì si", "拜托了": "bài tuō le", "请进": "qǐng jìn", "请坐": "qǐng zuò", "请喝茶": "qǐng hē chá", "请稍等": "qǐng shāo děng", "微力但不无力": "wēi lì dàn bù wú lì"};
+const PINYIN_CHARS = {"你": "nǐ", "好": "hǎo", "早": "zǎo", "上": "shàng", "晚": "wǎn", "安": "ān", "再": "zài", "见": "jiàn", "明": "míng", "天": "tiān", "久": "jiǔ", "不": "bù", "谢": "xiè", "客": "kè", "气": "qì", "非": "fēi", "常": "cháng", "感": "gǎn", "对": "duì", "起": "qǐ", "没": "méi", "关": "guān", "系": "xi", "意": "yì", "思": "si", "拜": "bài", "托": "tuō", "了": "le", "请": "qǐng", "进": "jìn", "坐": "zuò", "喝": "hē", "茶": "chá", "稍": "shāo", "等": "děng", "微": "wēi", "力": "lì", "但": "dàn", "无": "wú"};
+
+function convertZhToPinyin(text) {
+  if (!text) return '';
+  let result = [];
+  let i = 0;
+  const len = text.length;
+  const punctMap = {
+    '？': '?', '！': '!', '，': ',', '。': '.', '、': ',', '：': ':', '；': ';'
+  };
+
+  while (i < len) {
+    let matched = false;
+    for (let wLen = Math.min(6, len - i); wLen >= 2; wLen--) {
+      const sub = text.slice(i, i + wLen);
+      if (PINYIN_WORDS[sub]) {
+        result.push(PINYIN_WORDS[sub]);
+        i += wLen;
+        matched = true;
+        break;
+      }
+    }
+    if (matched) continue;
+
+    const ch = text[i];
+    if (PINYIN_CHARS[ch]) {
+      result.push(PINYIN_CHARS[ch]);
+      i++;
+    } else if (punctMap[ch]) {
+      if (result.length > 0 && !/\s$/.test(result[result.length - 1])) {
+        result[result.length - 1] += punctMap[ch];
+      } else {
+        result.push(punctMap[ch]);
+      }
+      i++;
+    } else if (/\s/.test(ch)) {
+      i++;
+    } else {
+      result.push(ch);
+      i++;
+    }
+  }
+  return result.join(' ').trim();
+}
+
+const STORAGE_KEY = 'chinese_quiz_data_v2';
+
+let masterData = [];
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    masterData = JSON.parse(saved);
+  } else {
+    masterData = DEFAULT_DATA.map((item, i) => ({ id: i + 1, ...item }));
+  }
+} catch (e) {
+  masterData = DEFAULT_DATA.map((item, i) => ({ id: i + 1, ...item }));
+}
+
+let currentList = [...masterData];
+let currentIndex = 0;
+let isShuffled = false;
+let quizMode = true;
+let isAnswerRevealed = false;
+let editingId = null;
+
+const categorySelect = document.getElementById('categorySelect');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const quizModeBtn = document.getElementById('quizModeBtn');
+const addBtn = document.getElementById('addBtn');
+const counterEl = document.getElementById('counter');
+const categoryBadge = document.getElementById('categoryBadge');
+const cardMoveUpBtn = document.getElementById('cardMoveUpBtn');
+const cardMoveDownBtn = document.getElementById('cardMoveDownBtn');
+const editBtn = document.getElementById('editBtn');
+const jpText = document.getElementById('jpText');
+const answerArea = document.getElementById('answerArea');
+const zhText = document.getElementById('zhText');
+const pyText = document.getElementById('pyText');
+const speakBtn = document.getElementById('speakBtn');
+const mainActionBtn = document.getElementById('mainActionBtn');
+const prevBtn = document.getElementById('prevBtn');
+const jumpInput = document.getElementById('jumpInput');
+const jumpBtn = document.getElementById('jumpBtn');
+const exportBtn = document.getElementById('exportBtn');
+const speedSlider = document.getElementById('speedSlider');
+const speedVal = document.getElementById('speedVal');
+const flashcard = document.getElementById('flashcard');
+
+const editModal = document.getElementById('editModal');
+const modalTitle = document.getElementById('modalTitle');
+const orderBox = document.getElementById('orderBox');
+const orderTotalLabel = document.getElementById('orderTotalLabel');
+const modalMoveUpBtn = document.getElementById('modalMoveUpBtn');
+const modalMoveDownBtn = document.getElementById('modalMoveDownBtn');
+const editOrderNum = document.getElementById('editOrderNum');
+const applyOrderNumBtn = document.getElementById('applyOrderNumBtn');
+const editCategory = document.getElementById('editCategory');
+const categoryList = document.getElementById('categoryList');
+const editJp = document.getElementById('editJp');
+const editZh = document.getElementById('editZh');
+const editPy = document.getElementById('editPy');
+const deleteItemBtn = document.getElementById('deleteItemBtn');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+const saveEditBtn = document.getElementById('saveEditBtn');
+const toastEl = document.getElementById('toast');
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+function saveMasterData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(masterData));
+  } catch (e) {
+    console.warn('localStorage save failed', e);
+  }
+}
+
+function rebuildCategories() {
+  const prevVal = categorySelect.value;
+  categorySelect.innerHTML = `<option value="ALL">すべて（全${masterData.length}題）</option>`;
+  categoryList.innerHTML = '';
+
+  const uniqueCategories = [...new Set(masterData.map(item => item.category))];
+  uniqueCategories.forEach(cat => {
+    const count = masterData.filter(i => i.category === cat).length;
+    const opt = document.createElement('option');
+    opt.value = cat;
+    opt.textContent = `${cat}（${count}題）`;
+    categorySelect.appendChild(opt);
+
+    const dOpt = document.createElement('option');
+    dOpt.value = cat;
+    categoryList.appendChild(dOpt);
+  });
+
+  if ([...categorySelect.options].some(o => o.value === prevVal)) {
+    categorySelect.value = prevVal;
+  } else {
+    categorySelect.value = 'ALL';
+  }
+}
+
+function speakChinese(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const cleanText = text.replace(/……/g, '').replace(/[《》]/g, '');
+  const utter = new SpeechSynthesisUtterance(cleanText);
+  utter.lang = 'zh-CN';
+  utter.rate = parseFloat(speedSlider.value);
+  window.speechSynthesis.speak(utter);
+}
+
+function renderCard(autoSpeakWhenOpen = true) {
+  if (currentList.length === 0) {
+    counterEl.textContent = '0 / 0';
+    jpText.textContent = '問題がありません';
+    zhText.textContent = '';
+    pyText.textContent = '';
+    return;
+  }
+  if (currentIndex >= currentList.length) currentIndex = 0;
+
+  const item = currentList[currentIndex];
+  const globalPos = masterData.findIndex(m => m.id === item.id) + 1;
+  counterEl.textContent = `${currentIndex + 1} / ${currentList.length}（全体 #${globalPos}）`;
+  jumpInput.max = currentList.length;
+  jumpInput.value = currentIndex + 1;
+  categoryBadge.textContent = item.category;
+  jpText.textContent = item.jp;
+  zhText.textContent = item.zh;
+  pyText.textContent = item.py;
+
+  if (quizMode) {
+    isAnswerRevealed = false;
+    answerArea.classList.add('hidden');
+    speakBtn.disabled = true;
+    mainActionBtn.textContent = '答えを見る';
+  } else {
+    isAnswerRevealed = true;
+    answerArea.classList.remove('hidden');
+    speakBtn.disabled = false;
+    mainActionBtn.textContent = '次の問題へ';
+    if (autoSpeakWhenOpen) speakChinese(item.zh);
+  }
+}
+
+function revealAnswerAndSpeak() {
+  if (currentList.length === 0) return;
+  const item = currentList[currentIndex];
+  isAnswerRevealed = true;
+  answerArea.classList.remove('hidden');
+  speakBtn.disabled = false;
+  mainActionBtn.textContent = '次の問題へ';
+  speakChinese(item.zh);
+}
+
+function goNext() {
+  if (currentList.length === 0) return;
+  currentIndex = (currentIndex + 1) % currentList.length;
+  renderCard(true);
+}
+
+function goPrev() {
+  if (currentList.length === 0) return;
+  currentIndex = (currentIndex - 1 + currentList.length) % currentList.length;
+  renderCard(true);
+}
+
+function applyFilterAndShuffle(keepPosition = false, focusId = null) {
+  const selected = categorySelect.value;
+  let filtered = selected === 'ALL'
+    ? [...masterData]
+    : masterData.filter(item => item.category === selected);
+
+  if (isShuffled) {
+    for (let i = filtered.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+    }
+  }
+  currentList = filtered;
+
+  if (focusId !== null) {
+    const idx = currentList.findIndex(i => i.id === focusId);
+    currentIndex = idx >= 0 ? idx : 0;
+  } else if (!keepPosition) {
+    currentIndex = 0;
+  }
+  renderCard(false);
+}
+
+// --- Reordering Helpers (masterData order) ---
+function moveItemByDelta(itemId, delta) {
+  const fromIdx = masterData.findIndex(i => i.id === itemId);
+  if (fromIdx < 0) return false;
+  const toIdx = fromIdx + delta;
+  if (toIdx < 0 || toIdx >= masterData.length) {
+    showToast(delta < 0 ? 'すでに先頭です' : 'すでに最後尾です');
+    return false;
+  }
+  const [moved] = masterData.splice(fromIdx, 1);
+  masterData.splice(toIdx, 0, moved);
+  saveMasterData();
+  applyFilterAndShuffle(true, itemId);
+  syncModalOrderUi(itemId);
+  showToast(`全体 #${toIdx + 1} へ移動しました`);
+  return true;
+}
+
+function moveItemToOrderNumber(itemId, targetOrderNum) {
+  const fromIdx = masterData.findIndex(i => i.id === itemId);
+  if (fromIdx < 0) return false;
+  const clamped = Math.max(1, Math.min(masterData.length, targetOrderNum));
+  const toIdx = clamped - 1;
+  const [moved] = masterData.splice(fromIdx, 1);
+  masterData.splice(toIdx, 0, moved);
+  saveMasterData();
+  applyFilterAndShuffle(true, itemId);
+  syncModalOrderUi(itemId);
+  showToast(`表示順 #${clamped} へ移動しました`);
+  return true;
+}
+
+function syncModalOrderUi(itemId) {
+  const pos = masterData.findIndex(i => i.id === itemId) + 1;
+  editOrderNum.max = masterData.length;
+  editOrderNum.value = pos > 0 ? pos : 1;
+  orderTotalLabel.textContent = `全体順（全${masterData.length}件中）:`;
+}
+
+mainActionBtn.addEventListener('click', () => {
+  if (quizMode && !isAnswerRevealed) {
+    revealAnswerAndSpeak();
+  } else {
+    goNext();
+  }
+});
+
+flashcard.addEventListener('click', (e) => {
+  if (e.target.closest('.card-actions')) return;
+  revealAnswerAndSpeak();
+});
+
+cardMoveUpBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (currentList.length === 0) return;
+  moveItemByDelta(currentList[currentIndex].id, -1);
+});
+
+cardMoveDownBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (currentList.length === 0) return;
+  moveItemByDelta(currentList[currentIndex].id, 1);
+});
+
+speakBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (currentList.length > 0) {
+    speakChinese(currentList[currentIndex].zh);
+  }
+});
+
+prevBtn.addEventListener('click', goPrev);
+categorySelect.addEventListener('change', () => applyFilterAndShuffle(false));
+
+shuffleBtn.addEventListener('click', () => {
+  isShuffled = !isShuffled;
+  shuffleBtn.classList.toggle('active', isShuffled);
+  applyFilterAndShuffle(false);
+});
+
+quizModeBtn.addEventListener('click', () => {
+  quizMode = !quizMode;
+  quizModeBtn.classList.toggle('active', quizMode);
+  renderCard(false);
+});
+
+jumpBtn.addEventListener('click', () => {
+  const num = parseInt(jumpInput.value, 10);
+  if (num >= 1 && num <= currentList.length) {
+    currentIndex = num - 1;
+    renderCard(true);
+  }
+});
+
+jumpInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') jumpBtn.click();
+});
+
+speedSlider.addEventListener('input', () => {
+  speedVal.textContent = parseFloat(speedSlider.value).toFixed(1);
+});
+
+let isPyManuallyEdited = false;
+const reconvertPyBtn = document.getElementById('reconvertPyBtn');
+
+editZh.addEventListener('input', () => {
+  if (!isPyManuallyEdited) {
+    editPy.value = convertZhToPinyin(editZh.value.trim());
+  }
+});
+
+editPy.addEventListener('input', () => {
+  isPyManuallyEdited = editPy.value.trim().length > 0;
+});
+
+reconvertPyBtn.addEventListener('click', () => {
+  isPyManuallyEdited = false;
+  editPy.value = convertZhToPinyin(editZh.value.trim());
+  showToast('ピンインを再変換しました');
+});
+
+modalMoveUpBtn.addEventListener('click', () => {
+  if (editingId !== null) moveItemByDelta(editingId, -1);
+});
+
+modalMoveDownBtn.addEventListener('click', () => {
+  if (editingId !== null) moveItemByDelta(editingId, 1);
+});
+
+applyOrderNumBtn.addEventListener('click', () => {
+  if (editingId === null) return;
+  const num = parseInt(editOrderNum.value, 10);
+  if (!Number.isNaN(num)) {
+    moveItemToOrderNumber(editingId, num);
+  }
+});
+
+editOrderNum.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    applyOrderNumBtn.click();
+  }
+});
+
+editBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (currentList.length === 0) return;
+  const item = currentList[currentIndex];
+  editingId = item.id;
+  modalTitle.textContent = `問題 #${currentIndex + 1} を編集・並び替え`;
+  orderBox.style.display = 'flex';
+  syncModalOrderUi(item.id);
+  editCategory.value = item.category;
+  editJp.value = item.jp;
+  editZh.value = item.zh;
+  editPy.value = item.py;
+  isPyManuallyEdited = Boolean(item.py && item.py.trim());
+  deleteItemBtn.style.display = 'inline-block';
+  editModal.classList.add('open');
+});
+
+addBtn.addEventListener('click', () => {
+  editingId = null;
+  modalTitle.textContent = '新しい問題を追加';
+  orderBox.style.display = 'none';
+  editCategory.value = categorySelect.value === 'ALL' ? '実践会話・おしゃべりフレーズ' : categorySelect.value;
+  editJp.value = '';
+  editZh.value = '';
+  editPy.value = '';
+  isPyManuallyEdited = false;
+  deleteItemBtn.style.display = 'none';
+  editModal.classList.add('open');
+});
+
+cancelEditBtn.addEventListener('click', () => {
+  editModal.classList.remove('open');
+});
+
+saveEditBtn.addEventListener('click', () => {
+  const cat = editCategory.value.trim() || '未分類';
+  const jp = editJp.value.trim();
+  const zh = editZh.value.trim();
+  const py = editPy.value.trim() || convertZhToPinyin(zh);
+  if (!jp || !zh) {
+    alert('日本語と中国語の両方を入力してください。');
+    return;
+  }
+
+  if (editingId !== null) {
+    const target = masterData.find(i => i.id === editingId);
+    if (target) {
+      target.category = cat;
+      target.jp = jp;
+      target.zh = zh;
+      target.py = py;
+    }
+    const desiredOrder = parseInt(editOrderNum.value, 10);
+    if (!Number.isNaN(desiredOrder)) {
+      const fromIdx = masterData.findIndex(i => i.id === editingId);
+      const clamped = Math.max(1, Math.min(masterData.length, desiredOrder));
+      const toIdx = clamped - 1;
+      if (fromIdx >= 0 && fromIdx !== toIdx) {
+        const [moved] = masterData.splice(fromIdx, 1);
+        masterData.splice(toIdx, 0, moved);
+      }
+    }
+    saveMasterData();
+    rebuildCategories();
+    applyFilterAndShuffle(true, editingId);
+    showToast('変更を保存しました');
+  } else {
+    const newId = masterData.reduce((max, i) => Math.max(max, i.id || 0), 0) + 1;
+    masterData.push({ id: newId, category: cat, jp, zh, py });
+    saveMasterData();
+    rebuildCategories();
+    applyFilterAndShuffle(false);
+    currentIndex = currentList.length - 1;
+    renderCard(false);
+    showToast('新しい問題を追加しました');
+  }
+  editModal.classList.remove('open');
+});
+
+deleteItemBtn.addEventListener('click', () => {
+  if (editingId === null) return;
+  if (!confirm('この問題を削除してもよろしいですか？')) return;
+  masterData = masterData.filter(i => i.id !== editingId);
+  saveMasterData();
+  rebuildCategories();
+  applyFilterAndShuffle(true);
+  editModal.classList.remove('open');
+  showToast('問題を削除しました');
+});
+
+exportBtn.addEventListener('click', () => {
+  const cleanData = masterData.map(({ category, jp, zh, py }) => ({ category, jp, zh, py }));
+  const docClone = document.documentElement.cloneNode(true);
+  docClone.querySelector('#editModal').classList.remove('open');
+  docClone.querySelector('#toast').classList.remove('show');
+  const dataScript = docClone.querySelector('#data-script');
+  dataScript.textContent = `\nconst DEFAULT_DATA = ${JSON.stringify(cleanData)};\n`;
+
+  const htmlString = '<!DOCTYPE html>\n' + docClone.outerHTML;
+  const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'chinese_quiz_custom.html';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('現在の並び順でHTMLファイルを保存しました');
+});
+
+document.addEventListener('keydown', (e) => {
+  if (editModal.classList.contains('open')) {
+    if (e.key === 'Escape') editModal.classList.remove('open');
+    return;
+  }
+  if (document.activeElement === jumpInput) return;
+
+  if (e.key === 'Enter' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    mainActionBtn.click();
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    revealAnswerAndSpeak();
+  } else if (e.code === 'ArrowLeft') {
+    e.preventDefault();
+    goPrev();
+  }
+});
+
+rebuildCategories();
+applyFilterAndShuffle(false);
+</script>
+
+</body></html>
